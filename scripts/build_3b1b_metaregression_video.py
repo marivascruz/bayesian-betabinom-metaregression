@@ -3,11 +3,19 @@
 3Blue1Brown-Style Mathematical Animation & Neural Voiceover Generator:
 "Covariate-Informed Bayesian Beta-Binomial Meta-Regression for Rare Coding Variants"
 
-Renders an 8-scene 1920x1080 (Full HD), 24 fps H.264 MP4 video with sample-accurate sub-beat
-synchronization to natural neural narration (`edge-tts` `en-US-AndrewNeural`), avoiding
-spoken alphanumeric gene symbols while displaying exact live gene symbols, portal p-values,
-Bayes factors, and four-axis meta-regression driver attributions (Baseline Intercept, Slope
-of pLoF, Slope of AlphaMissense, Slope of Constraint) visually on screen.
+Narrative arc:
+  Part 1: The Meta-Regression Intuition — continuous functional severity vs. flat burden masks
+  Part 2: Frequentist vs. Bayesian Meta-Regression — why Bayesian methodology is essential
+  Part 3: The Two-Equation Framework — germline QC, greedy |r| <= 0.05 LD pruning, Gaussian + Beta-Binomial
+  Part 4: Exact Laplace Evidence & Four-Axis Attribution — Occam's razor, BMA & atomic drivers
+  Part 5: Frequentist vs. Bayesian Exome Calibration — live morph across real IBD & Epilepsy cohorts
+  Part 6: IBD 4-Axis Discoveries Beyond ibdseq.broadinstitute.org
+  Part 7: Epilepsy 4-Axis Discoveries Beyond epi25.broadinstitute.org (AF <= 0.001)
+  Part 8: Biological Convergence Across log10(BF_joint) >= 2, >= 3, >= 4
+
+Renders 1920x1080 (Full HD), 24 fps H.264 + AAC MP4 with sample-accurate sub-beat sync
+to natural neural narration (`edge-tts` `en-US-AndrewNeural`), never speaking alphanumeric
+gene symbols out loud while rendering exact symbols, parameters, and 4-axis meters visually.
 """
 import os
 import sys
@@ -51,10 +59,10 @@ GRID_COL  = "#1e293b"
 FG_WHITE  = "#f8fafc"
 FG_MUTED  = "#94a3b8"
 C_CYAN    = "#58C4DD"   # Baseline Intercept (alpha_g)
-C_CORAL   = "#FC6255"   # Slope of pLoF (M1)
+C_CORAL   = "#FC6255"   # Slope of pLoF (M1) / Frequentist warnings
 C_GOLD    = "#FACC15"   # Slope of AlphaMissense (M2)
 C_PURPLE  = "#c084fc"   # Slope of Constraint (M3)
-C_EMERALD = "#83C167"
+C_EMERALD = "#83C167"   # Bayesian calibration & discovery pass
 
 
 def smooth(t: float) -> float:
@@ -134,31 +142,19 @@ def concat_wavs(wav_list: list[str], out_wav: str, lead_in: float = 0.20, tail_o
 def load_live_summary_stats() -> dict:
     ibd = pd.read_csv(f"{IBD_DIR}/results/bayesian_betabinom_r005/ibd_bayesian_betabinom_vs_freq_r005.tsv", sep="\t")
     epi = pd.read_csv(f"{EPI_DIR}/results/bayesian_betabinom_r005/epi25_bayesian_betabinom_vs_freq_r005.tsv", sep="\t")
-    pw  = pd.read_csv(f"{IBD_DIR}/results/bayesian_betabinom_r005/bf_joint_pathway_enrichment_summary_all_diseases.tsv", sep="\t")
 
     ibd1 = ibd[ibd["af_tag"] == "af001"].copy()
     epi1 = epi[epi["af_tag"] == "af001"].copy()
 
-    def get_gene(df, grp, gname):
-        r = df[(df["group"] == grp) & (df["gene_name"] == gname)]
-        if len(r) == 0:
-            return {"xp": 0.0, "bfj": -0.5, "bfb": -0.3, "bfi": -0.3, "n": 100}
-        row = r.iloc[0]
-        xp = float(row.get("nl10_best4_post", np.nan))
-        if not np.isfinite(xp):
-            xp = float(row.get("nl10_best4_pre", 0.0))
-        return {
-            "xp": min(max(xp, 0.0), 30.0),
-            "bfj": float(row["log10_BF_joint"]),
-            "bfb": float(row["log10_BF_beta_BMA"]),
-            "bfi": float(row["log10_BF_intercept"]),
-            "n": int(row["n_variants"]),
-        }
+    # Load 4-axis JSON to color exome morph discoveries by primary driver!
+    with open(f"{REPO_DIR}/public/data/discoveries_4axis.json") as f:
+        disc_list = json.load(f)
+    drv_lut = {(d["cohort"], d["gene"]): d["primary_key"] for d in disc_list}
 
     cd_sub = ibd1[ibd1["group"] == "CD"].copy()
     epi_sub = epi1[epi1["group"] == "EPI"].copy()
 
-    def pack_cloud(sub, keep_names):
+    def pack_cloud(sub, grp_tag, keep_names):
         sub = sub.copy()
         sub["xp"] = np.clip(sub["nl10_best4_post"].fillna(sub["nl10_best4_pre"]).fillna(0.0), 0.0, 30.0)
         sub["bfj"] = np.clip(sub["log10_BF_joint"], -2.5, 22.0)
@@ -167,21 +163,26 @@ def load_live_summary_stats() -> dict:
         bg = sub[~sub.index.isin(hl.index)].iloc[::12].copy()
         pts_df = pd.concat([bg, hl], ignore_index=True)
         return [
-            (str(r.gene_name), float(r.xp), float(r.bfj), bool(r.giant))
+            (
+                str(r.gene_name),
+                float(r.xp),
+                float(r.bfj),
+                bool(r.giant),
+                drv_lut.get((grp_tag, str(r.gene_name)), "none"),
+            )
             for r in pts_df.itertuples()
         ]
 
-    cd_pts = pack_cloud(cd_sub, {"NOD2", "TNFRSF6B", "SBNO2", "CSF2RB", "RBCK1", "DNMT3A", "ATG4C", "IL10RA", "TTN", "MUC16", "SYNE1", "OBSCN"})
-    ep_pts = pack_cloud(epi_sub, {"SCN1A", "DEPDC5", "SLC2A1", "SLC6A1", "STXBP1", "GABRA1", "KCNA2", "NPRL3", "SCN8A", "TTN", "MUC16", "OBSCN", "SYNE1"})
+    cd_pts = pack_cloud(cd_sub, "CD", {"NOD2", "TNFRSF6B", "SBNO2", "CSF2RB", "RBCK1", "ATG4C", "DNMT3A"})
+    ep_pts = pack_cloud(epi_sub, "EPI", {"SCN1A", "DEPDC5", "SLC2A1", "SLC6A1", "STXBP1", "GABRA1", "KCNA2", "NPRL3", "SCN8A"})
 
     return {
-        "ttn_uc": get_gene(ibd1, "UC", "TTN"),
-        "ttn_cd": get_gene(ibd1, "CD", "TTN"),
-        "ttn_ibd": get_gene(ibd1, "IBD", "TTN"),
-        "ttn_epi": get_gene(epi1, "EPI", "TTN"),
         "cd_pts": cd_pts,
         "ep_pts": ep_pts,
-        "pw": pw.to_dict("records"),
+        "cd_orig_sig": int((cd_sub["nl10_best4_post"].fillna(cd_sub["nl10_best4_pre"]).fillna(0.0) >= 5.602).sum()),
+        "cd_bf2": int((cd_sub["log10_BF_joint"] >= 2.0).sum()),
+        "ep_orig_sig": int((epi_sub["nl10_best4_post"].fillna(epi_sub["nl10_best4_pre"]).fillna(0.0) >= 5.602).sum()),
+        "ep_bf2": int((epi_sub["log10_BF_joint"] >= 2.0).sum()),
     }
 
 
@@ -219,7 +220,7 @@ def draw_pill(ax, x, y, txt, edge_col, fill_col="#1e293b", fs=8.8, alpha=1.0, ha
 def draw_header(ax, step_tag: str, title: str, a: float = 1.0):
     if a <= 0.01:
         return
-    fs = 19.2 if len(title) > 70 else (20.8 if len(title) > 62 else 23.2)
+    fs = 19.2 if len(title) > 70 else (20.8 if len(title) > 62 else 23.0)
     ax.text(0.65, 8.44, step_tag, fontsize=12.6, fontweight="bold", color=C_CYAN, alpha=a, va="center")
     ax.text(0.65, 7.97, title, fontsize=fs, fontweight="bold", color=FG_WHITE, alpha=a, va="center")
     ax.plot([0.65, 15.35], [7.60, 7.60], color=GRID_COL, lw=1.4, alpha=a)
@@ -233,215 +234,395 @@ def fig_to_rgb(fig) -> bytes:
     return rgb
 
 
+# =========================================================================
+# SCENE 1: THE META-REGRESSION INTUITION (Continuous Severity vs Flat Burden)
+# =========================================================================
 def render_scene_1(t: float, beats: list[float], S: dict) -> bytes:
     t1, t2 = beats[0], beats[0] + beats[1]
     fig, ax = new_canvas()
-    a0 = ramp(t, 0.0, 0.8)
-    draw_header(ax, "PART 1  •  THE GIANT GENE PARADOX", "Why Did Titin Appear Significant Across Both IBD & Epilepsy?", a0)
+    a0 = ramp(t, 0.0, 0.75)
+    draw_header(
+        ax,
+        "PART 1  •  THE GENE-LEVEL META-REGRESSION INTUITION",
+        "From Split Burden Masks to a Continuous Functional Dose-Response Model",
+        a0,
+    )
 
-    a1 = ramp(t, 0.3, 1.4)
+    # Deterministic illustrative variant cloud inside a single disease gene
+    rng = np.random.default_rng(42)
+    n_miss = 38
+    x_miss = np.sort(rng.uniform(0.05, 4.45, n_miss))
+    y_miss = 0.22 + 0.58 * x_miss + rng.normal(0.0, 0.36, n_miss)
+    x_lof = np.array([4.78, 4.92, 5.05, 5.16])
+    y_lof = np.array([2.55, 3.05, 2.82, 3.25])
+
+    # LEFT CARD: Traditional Flat Burden Masks (Beat 1)
+    a1 = ramp(t, 0.25, 1.25)
     if a1 > 0.01:
-        draw_card(ax, 0.65, 4.35, 6.9, 2.85, edge="#334155", alpha=0.88 * a1)
-        ax.text(1.0, 6.82, "Coding Mutational Target Size (AF ≤ 0.001)", fontsize=15, fontweight="bold", color=FG_WHITE, alpha=a1)
-        bars = [
-            ("TTN  (Titin, 363 exons)", 8105, C_CORAL, 6.12),
-            ("MUC16  (Mucin-16)",       4499, "#fb7185", 5.48),
-            ("NOD2  (Innate sensor)",    444, C_GOLD, 4.84),
-        ]
-        for lbl, n_v, col, yy in bars:
-            bw = 3.75 * (n_v / 8105.0) * ramp(t, 0.6, 2.2)
-            ax.text(1.0, yy + 0.19, lbl, fontsize=12.5, color=FG_MUTED, alpha=a1)
-            ax.add_patch(FancyBboxPatch((1.0, yy - 0.12), max(bw, 0.06), 0.22, boxstyle="round,pad=0.01,rounding_size=0.06", facecolor=col, edgecolor="none", alpha=0.9 * a1, zorder=4))
-            ax.text(1.08 + max(bw, 0.06), yy - 0.01, f"{n_v:,} coding variants", fontsize=12.0, fontweight="bold", color=col, va="center", alpha=a1)
+        draw_card(ax, 0.60, 2.30, 7.05, 5.02, edge="#475569", alpha=0.92 * a1)
+        ax.text(0.95, 6.92, "Traditional Burden Tests: Hard Mask Splits", fontsize=15.0, fontweight="bold", color=C_CORAL, alpha=a1)
+        ax.text(0.95, 6.54, "Collapses heterogeneous coding variants into flat binary buckets", fontsize=11.0, color=FG_MUTED, alpha=a1)
 
+        px0, py0, pw, ph = 1.25, 3.18, 6.05, 3.05
+        def sx1(v): return px0 + (v / 5.45) * pw
+        def sy1(v): return py0 + ((v + 0.8) / 4.6) * ph
+
+        ax.plot([px0, px0 + pw], [sy1(0.0), sy1(0.0)], color="#475569", ls=":", lw=1.1, alpha=a1)
+        ax.plot([px0, px0 + pw], [py0, py0], color="#64748b", lw=1.2, alpha=a1)
+        ax.plot([px0, px0], [py0, py0 + ph], color="#64748b", lw=1.2, alpha=a1)
+
+        # Shaded arbitrary split buckets
+        cut_x = sx1(2.2)
+        lof_cut = sx1(4.60)
+        ax.add_patch(FancyBboxPatch((px0, py0), lof_cut - px0, ph, boxstyle="square,pad=0", facecolor="#334155", edgecolor="none", alpha=0.14 * a1, zorder=2))
+        ax.plot([cut_x, cut_x], [py0, py0 + ph], color=C_CORAL, ls="--", lw=1.4, alpha=0.8 * a1, zorder=3)
+        ax.plot([lof_cut, lof_cut], [py0, py0 + ph], color=C_CORAL, ls="--", lw=1.4, alpha=0.8 * a1, zorder=3)
+
+        # Flat mean line across all missense (diluted!)
+        flat_mean = float(np.mean(y_miss))
+        ax.plot([px0 + 0.05, lof_cut - 0.05], [sy1(flat_mean), sy1(flat_mean)], color=C_CORAL, lw=2.6, ls="-", alpha=0.9 * a1, zorder=5)
+        ax.text(px0 + 0.15, sy1(flat_mean) + 0.22, "Flat missense average (diluted by benign sites)", fontsize=9.8, fontweight="bold", color=C_CORAL, alpha=a1)
+
+        # Scatter points
+        ax.scatter([sx1(v) for v in x_miss], [sy1(v) for v in y_miss], s=42, color="#94a3b8", alpha=0.72 * a1, edgecolors=BG_DARK, linewidths=0.5, zorder=4)
+        ax.scatter([sx1(v) for v in x_lof], [sy1(v) for v in y_lof], s=58, color=C_CORAL, marker="s", alpha=0.88 * a1, edgecolors=FG_WHITE, linewidths=0.5, zorder=5)
+
+        ax.text(px0 + (lof_cut - px0) * 0.5, py0 - 0.28, "Benign + Damaging Missense (Hard Cutoff)", fontsize=10.0, color=FG_MUTED, ha="center", va="center", alpha=a1)
+        ax.text(lof_cut + (px0 + pw - lof_cut) * 0.5, py0 - 0.28, "pLoF", fontsize=10.0, fontweight="bold", color=C_CORAL, ha="center", va="center", alpha=a1)
+        ax.text(0.88, py0 + ph * 0.5, "Variant Log-Odds", fontsize=10.5, color=FG_MUTED, rotation=90, va="center", ha="center", alpha=a1)
+
+        ax.text(4.12, 2.50, "✕  Splits power across masks   •   Benign variants wash out signal", fontsize=10.4, fontweight="bold", color=C_CORAL, ha="center", alpha=a1)
+
+    # RIGHT CARD: Continuous 4-Axis Meta-Regression (Beat 2)
     a2 = ramp(t, t1, t1 + 1.1)
     if a2 > 0.01:
-        draw_card(ax, 8.05, 4.35, 7.30, 2.85, edge=C_CORAL, alpha=0.88 * a2)
-        ax.text(8.40, 6.82, "Trap 1: Unbalanced Singleton Pseudocount Drift", fontsize=15, fontweight="bold", color=C_CORAL, alpha=a2)
-        ax.text(8.40, 6.26, r"1:5 Case:Control Imbalance  ($N_{\mathrm{case}} \ll N_{\mathrm{ctrl}}$)", fontsize=14, color=FG_WHITE, alpha=a2)
-        ax.text(8.40, 5.58, r"$Z_{\mathrm{gene}} = \frac{\sum_{i=1}^{n} w_i \hat{\beta}_i}{\sqrt{\sum_{i=1}^{n} w_i}} \;\propto\; \sqrt{n}\,\mathbb{E}[\epsilon_{\mathrm{Firth}}]$", fontsize=19, color=C_GOLD, alpha=a2)
-        ax.text(8.40, 4.72, "Tiny singleton bias × 8,000 variants  →  −log₁₀(p) = 14 to 45!", fontsize=13, fontweight="bold", color=FG_MUTED, alpha=a2)
+        draw_card(ax, 8.05, 2.30, 7.35, 5.02, edge=C_GOLD, alpha=0.92 * a2)
+        ax.text(8.40, 6.92, "Gene-Level Meta-Regression: Continuous Severity", fontsize=15.0, fontweight="bold", color=C_GOLD, alpha=a2)
+        ax.text(8.40, 6.54, "Every coding variant informs one shared dose-response surface", fontsize=11.0, color=FG_MUTED, alpha=a2)
 
-    a3 = ramp(t, t2, t2 + 1.1)
+        px0, py0, pw, ph = 8.70, 3.18, 6.35, 3.05
+        def sx2(v): return px0 + (v / 5.45) * pw
+        def sy2(v): return py0 + ((v + 0.8) / 4.6) * ph
+
+        ax.plot([px0, px0 + pw], [sy2(0.0), sy2(0.0)], color="#475569", ls=":", lw=1.1, alpha=a2)
+        ax.plot([px0, px0 + pw], [py0, py0], color="#64748b", lw=1.2, alpha=a2)
+        ax.plot([px0, px0], [py0, py0 + ph], color="#64748b", lw=1.2, alpha=a2)
+
+        # Color-coded missense points by severity
+        p_line = ramp(t, t1 + 0.4, t1 + 1.9)
+        cols_m = [C_GOLD if xv > 2.2 else C_CYAN for xv in x_miss]
+        ax.scatter([sx2(v) for v in x_miss], [sy2(v) for v in y_miss], s=48, c=cols_m, alpha=0.88 * a2, edgecolors=BG_DARK, linewidths=0.5, zorder=4)
+        ax.scatter([sx2(v) for v in x_lof], [sy2(v) for v in y_lof], s=64, color=C_CORAL, marker="s", alpha=0.95 * a2, edgecolors=FG_WHITE, linewidths=0.6, zorder=5)
+
+        # Animated baseline intercept α_g & rising slope β_AM / β_con
+        x_end = 4.50 * p_line
+        if x_end > 0.05:
+            xs_l = np.linspace(0.0, x_end, 60)
+            ys_l = 0.22 + 0.58 * xs_l
+            ax.plot([sx2(v) for v in xs_l], [sy2(v) for v in ys_l], color=C_GOLD, lw=3.2, alpha=a2, zorder=6)
+            ax.plot([sx2(0.0), sx2(x_end)], [sy2(0.22), sy2(0.22)], color=C_CYAN, ls="--", lw=1.5, alpha=0.75 * a2, zorder=5)
+        ax.scatter([sx2(0.0)], [sy2(0.22)], s=70, color=C_CYAN, edgecolors=FG_WHITE, lw=1.0, alpha=a2, zorder=7)
+        ax.text(sx2(0.14), sy2(0.22) - 0.26, "Baseline α_g", fontsize=10.2, fontweight="bold", color=C_CYAN, alpha=a2)
+
+        if p_line > 0.7:
+            a_lbl = ramp(t, t1 + 1.3, t1 + 2.0)
+            ax.text(sx2(2.65), sy2(2.25), "Slope β_AM / β_con", fontsize=10.8, fontweight="bold", color=C_GOLD, rotation=24, alpha=a_lbl)
+            # pLoF step indicator
+            ax.plot([sx2(4.96), sx2(4.96)], [sy2(0.22), sy2(2.92)], color=C_CORAL, lw=2.4, alpha=a_lbl, zorder=6)
+            ax.text(sx2(4.96), sy2(3.45), "+ β_LoF", fontsize=10.8, fontweight="bold", color=C_CORAL, ha="center", alpha=a_lbl)
+
+        ax.text(px0 + pw * 0.44, py0 - 0.28, "Functional Severity  x_AM, x_con = −ln(1 − p)", fontsize=10.0, color=FG_MUTED, ha="center", va="center", alpha=a2)
+        ax.text(sx2(4.96), py0 - 0.28, "pLoF", fontsize=10.0, fontweight="bold", color=C_CORAL, ha="center", va="center", alpha=a2)
+        ax.text(11.72, 2.50, "✓  Jointly pools pLoF + continuous missense + constraint", fontsize=10.4, fontweight="bold", color=C_EMERALD, ha="center", alpha=a2)
+
+    # BOTTOM SHARED EQUATION BAR (Beat 3)
+    a3 = ramp(t, t2, t2 + 1.0)
     if a3 > 0.01:
-        draw_card(ax, 0.65, 0.75, 14.70, 3.15, edge=C_GOLD, alpha=0.90 * a3)
-        ax.text(1.05, 3.45, "Trap 2: Within-Gene Linkage Disequilibrium (|r| > 0.05) Double-Counts Shared Haplotypes", fontsize=15.5, fontweight="bold", color=C_GOLD, alpha=a3)
-        for row_i, yy in enumerate([2.65, 2.15, 1.65]):
-            ax.plot([1.1, 7.4], [yy, yy], color="#475569", lw=2.2, alpha=a3, zorder=3)
-            for vx in [2.1, 3.5, 5.2, 6.6]:
-                c_dot = C_CORAL if row_i < 2 else "#64748b"
-                ax.scatter([vx], [yy], s=110 if row_i < 2 else 55, color=c_dot, alpha=a3, zorder=5)
-        ax.text(7.75, 2.45, r"$\mathrm{Var}\!\left(\sum_{i=1}^{n} S_i\right) = \sum_{i} \mathrm{Var}(S_i) + 2\sum_{i<j} \mathrm{Cov}(S_i, S_j)$", fontsize=18.5, color=FG_WHITE, alpha=a3)
-        ax.text(7.75, 1.48, "Ignoring within-gene |r| > 0.05 understates null variance in coupled blocks.", fontsize=12.5, color=C_CYAN, alpha=a3)
+        draw_card(ax, 0.60, 0.62, 14.80, 1.38, edge=C_CYAN, fill=BG_CARD, alpha=0.95 * a3)
+        ax.text(
+            8.0, 1.50,
+            r"$\theta_i \;=\; \alpha_g \;+\; \beta_{\mathrm{LoF}}\,\mathrm{I}_{\mathrm{pLoF},i} \;+\; \beta_{\mathrm{AM}}\,x_{\mathrm{AM},i} \;+\; \beta_{\mathrm{con}}\,x_{\mathrm{con},i}$",
+            fontsize=23.5, color=FG_WHITE, ha="center", va="center", alpha=a3,
+        )
+        pills = [
+            (2.45, "Baseline Intercept (α_g)", C_CYAN),
+            (6.00, "Slope of pLoF (β_LoF)", C_CORAL),
+            (9.75, "Slope of AlphaMissense (β_AM)", C_GOLD),
+            (13.55, "Slope of Constraint (β_con)", C_PURPLE),
+        ]
+        for bx, blbl, bcol in pills:
+            draw_pill(ax, bx, 0.90, blbl, bcol, fill_col=BG_PANEL, fs=9.8, alpha=a3, ha="center", z=5)
 
     return fig_to_rgb(fig)
 
 
+# =========================================================================
+# SCENE 2: FREQUENTIST vs. BAYESIAN META-REGRESSION (Why Bayesian Is Essential)
+# =========================================================================
 def render_scene_2(t: float, beats: list[float], S: dict) -> bytes:
-    t1 = beats[0]
+    t1, t2 = beats[0], beats[0] + beats[1]
     fig, ax = new_canvas()
-    draw_header(ax, "PART 2  •  GERMLINE CODING QC & GREEDY LD PRUNING", "Coding Variant Selection, Somatic Hypermutation Filtering & |r| > 0.05 Pruning", ramp(t, 0.0, 0.7))
+    a0 = ramp(t, 0.0, 0.75)
+    draw_header(
+        ax,
+        "PART 2  •  WHY BAYESIAN METHODOLOGY IS ESSENTIAL",
+        "Frequentist vs. Bayesian Rare-Variant Meta-Regression: Three Structural Divides",
+        a0,
+    )
 
-    a1 = ramp(t, 0.3, 1.2)
-    draw_card(ax, 0.65, 0.95, 5.65, 6.15, edge=C_CYAN, alpha=0.90 * a1)
-    ax.text(1.0, 6.62, "Clean Germline Coding Universe (AF ≤ 0.001)", fontsize=14.8, fontweight="bold", color=C_CYAN, alpha=a1)
-    items = [
-        ("✓  pLoF (stop, frameshift, splice)",    C_EMERALD, 6.00),
-        ("✓  Missense (AlphaMissense + MPC)",     C_EMERALD, 5.46),
-        ("✓  Inframe indels",                     C_EMERALD, 4.92),
-        ("✕  Synonymous variants (Excluded)",     C_CORAL,   4.28),
-        ("✕  Immunoglobulin SHM / paralog locus", C_CORAL,   3.74),
+    # Left Column Header: Frequentist Meta-Regression
+    a_f = ramp(t, 0.25, 1.1)
+    draw_card(ax, 0.55, 0.62, 7.20, 6.70, edge=C_CORAL, alpha=0.92 * a_f)
+    ax.text(0.90, 6.94, "Frequentist IVW / Firth Meta-Regression", fontsize=15.5, fontweight="bold", color=C_CORAL, alpha=a_f)
+    ax.text(0.90, 6.58, "Summary-statistic point estimates & asymptotic Wald / score p-values", fontsize=10.6, color=FG_MUTED, alpha=a_f)
+
+    # Right Column Header: Bayesian Beta-Binomial Meta-Regression
+    a_b = ramp(t, t1, t1 + 1.0)
+    draw_card(ax, 8.25, 0.62, 7.20, 6.70, edge=C_EMERALD if t >= t1 - 0.1 else "#334155", alpha=0.92 * a_f)
+    ax.text(8.60, 6.94, "Bayesian Beta-Binomial Meta-Regression", fontsize=15.5, fontweight="bold", color=C_EMERALD, alpha=max(0.25, a_b))
+    ax.text(8.60, 6.58, "Exact discrete counts, prior regularization & Laplace marginal likelihoods", fontsize=10.6, color=FG_MUTED, alpha=max(0.25, a_b))
+
+    freq_rows = [
+        (4.65, "1. Singleton Pseudocount Drift (+0.5 / Firth)",
+         "Ultra-rare singletons (m = 1) have 0 case or 0 control alleles; adding\n"
+         "pseudocounts under 1:5–1:12 imbalance creates directional bias E[ε] ≠ 0.",
+         r"$Z_g \propto \sqrt{n_g}\,\mathbb{E}[\epsilon_{\mathrm{Firth}}]$   →   inflated false positives in large genes",
+         0.35),
+        (2.74, "2. Sparse-Class Separation & Model Selection",
+         "When a gene has 0–3 pLoFs or collinear annotations, frequentist MLEs\n"
+         "explode (β̂ → ±∞), and testing 7 subsets forces harsh Bonferroni penalties.",
+         "Unstable Wald p-values  •  No principled averaging over M1–M7",
+         0.95),
+        (0.84, "3. Rigid Point Null (α_g = 0) & Ignored Dispersion",
+         "Assumes zero background gene-to-gene heterogeneity and treats coupled\n"
+         "coding haplotypes (|r| > 0.05) and sub-cohort clustering as pure binomial noise.",
+         "Anti-conservative tail p-values across unrelated diseases",
+         1.55),
     ]
-    for txt, col, yy in items:
-        ax.text(1.02, yy, txt, fontsize=13.2, fontweight="bold", color=col, alpha=a1)
-    ax.text(1.32, 3.38, "(IGLL5 on 22q11.22: B-cell AID hypermutation & IGLL1 homology)", fontsize=10.8, color=FG_MUTED, alpha=a1)
-    ax.plot([1.0, 5.95], [3.05, 3.05], color=GRID_COL, lw=1.2, alpha=a1)
-    ax.text(1.02, 2.58, "Greedy Pruning Order:", fontsize=13.8, fontweight="bold", color=C_GOLD, alpha=a1)
-    ax.text(1.02, 2.06, "1. Rank coding variants by descending MAC = y + c", fontsize=12.3, color=FG_WHITE, alpha=a1)
-    ax.text(1.02, 1.50, "2. Keep anchor; prune correlated neighbors\n    with |r| > 0.05 inside the gene", fontsize=12.3, color=FG_MUTED, alpha=a1)
 
-    draw_card(ax, 6.65, 0.95, 8.70, 6.15, edge="#334155", alpha=0.90 * a1)
-    ax.text(7.05, 6.62, "Within-Gene Genotype Correlation Graph  (|r| > 0.05)", fontsize=15.5, fontweight="bold", color=FG_WHITE, alpha=a1)
+    for yy, h_txt, desc_txt, math_txt, dly in freq_rows:
+        ca = ramp(t, dly, dly + 0.85)
+        if ca > 0.01:
+            draw_card(ax, 0.84, yy, 6.62, 1.72, edge="#7f1d1d", fill=BG_CARD, alpha=0.93 * ca, lw=1.35, z=3)
+            ax.text(1.08, yy + 1.40, h_txt, fontsize=12.0, fontweight="bold", color=C_CORAL, va="center", alpha=ca)
+            ax.text(1.08, yy + 0.86, desc_txt, fontsize=9.8, color=FG_WHITE, va="center", alpha=ca)
+            ax.text(1.08, yy + 0.28, math_txt, fontsize=10.4, fontweight="bold", color=C_GOLD, va="center", alpha=ca)
 
-    nodes = [
-        (8.35, 4.8, 360, "MAC=42\n(Anchor 1)", True,  0),
-        (7.45, 3.3, 150, "MAC=7",              False, 1),
-        (9.35, 3.4, 170, "MAC=11",             False, 1),
-        (11.65, 5.0, 300, "MAC=19\n(Anchor 2)", True, 2),
-        (10.85, 3.1, 140, "MAC=4",              False, 3),
-        (12.75, 3.3, 130, "MAC=3",              False, 3),
-        (14.15, 4.7, 230, "MAC=9\n(Singleton LD=0)", True, 0),
+    bayes_rows = [
+        (4.65, "1. Pseudocount-Free Exact Bernoulli Singletons",
+         "Ultra-rare allele counts enter a Beta-Binomial likelihood directly.\n"
+         "For m = 1, Beta-Binomial reduces identically to exact Bernoulli trials.",
+         "Zero Firth drift  •  Calibrated across discrete (AN₁, AN₀) strata",
+         0.0),
+        (2.74, "2. Prior Shrinkage & Bayesian Model Averaging",
+         "Gaussian priors β ~ N(0, σ²) guarantee a strictly concave posterior and\n"
+         "finite MAP even with 0 pLoFs; Laplace BMA averages smoothly over M1–M7.",
+         "Automatic Occam penalty  •  Direct 4-axis driver attribution",
+         0.55),
+        (0.84, "3. Empirical-Bayes Null τ₀² & Cohort Overdispersion φ_c",
+         "Estimates background intercept variance τ₀² across the central 99% of\n"
+         "genes, absorbs multi-carrier clustering via φ_c, and prunes |r| > 0.05.",
+         "Calibrated null across all 7 IBD & Epilepsy exome cohorts",
+         1.10),
     ]
-    edges = [(0, 1, 1), (0, 2, 1), (1, 2, 1), (3, 4, 3), (3, 5, 3)]
 
-    p_prune1 = ramp(t, t1 + 0.4, t1 + 1.8)
-    p_prune2 = ramp(t, t1 + 2.2, t1 + 3.6)
+    for yy, h_txt, desc_txt, math_txt, dly in bayes_rows:
+        ca = ramp(t, t1 + dly, t1 + dly + 0.85)
+        if ca > 0.01:
+            draw_card(ax, 8.54, yy, 6.62, 1.72, edge="#14532d", fill=BG_CARD, alpha=0.93 * ca, lw=1.35, z=3)
+            ax.text(8.78, yy + 1.40, h_txt, fontsize=12.0, fontweight="bold", color=C_EMERALD, va="center", alpha=ca)
+            ax.text(8.78, yy + 0.86, desc_txt, fontsize=9.8, color=FG_WHITE, va="center", alpha=ca)
+            ax.text(8.78, yy + 0.28, math_txt, fontsize=10.4, fontweight="bold", color=C_CYAN, va="center", alpha=ca)
 
-    for u, v, grp_id in edges:
-        fade = p_prune1 if grp_id == 1 else p_prune2
-        ed_alpha = max(0.08, (1.0 - 0.88 * fade)) * a1
-        ax.plot([nodes[u][0], nodes[v][0]], [nodes[u][1], nodes[v][1]], color=C_CORAL, lw=2.4, ls="--" if fade > 0.5 else "-", alpha=ed_alpha, zorder=3)
-        mx, my = 0.5 * (nodes[u][0] + nodes[v][0]), 0.5 * (nodes[u][1] + nodes[v][1])
-        if ed_alpha > 0.35:
-            ax.text(mx, my + 0.16, "|r|>0.05", fontsize=10.5, color=C_CORAL, ha="center", alpha=ed_alpha)
-
-    for nx, ny, sz, lbl, keep, grp_id in nodes:
-        fade = 0.0
-        if not keep:
-            fade = p_prune1 if grp_id == 1 else p_prune2
-        na = max(0.16, 1.0 - 0.80 * fade) * a1
-        col = C_CYAN if (keep and (t >= t1)) else (FG_WHITE if keep else C_CORAL)
-        if keep and t >= t1:
-            ax.scatter([nx], [ny], s=sz * 2.1, color=C_CYAN, alpha=0.18 * a1, edgecolors="none", zorder=4)
-        ax.scatter([nx], [ny], s=sz, color=col, alpha=na, edgecolors=FG_WHITE, linewidths=1.5, zorder=5)
-        ax.text(nx, ny - 0.55, lbl, fontsize=11.5, fontweight="bold", color=col if keep else FG_MUTED, ha="center", va="top", alpha=na)
-
-    if t >= t1 + 2.8:
-        a_done = ramp(t, t1 + 2.8, t1 + 3.8)
-        ax.text(11.00, 1.50, "Independent Germline Coding Anchors Retained  •  0 Bytes of LD Files Kept on Disk",
-                fontsize=11.8, fontweight="bold", color=C_EMERALD, ha="center", alpha=a_done)
+    # Center VS badge arrows connecting rows on Beat 3
+    a_vs = ramp(t, t2, t2 + 0.8)
+    if a_vs > 0.01:
+        for yy in [5.51, 3.60, 1.70]:
+            ax.annotate(
+                "", xy=(8.22, yy), xytext=(7.78, yy),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.35,head_length=0.45", color=C_GOLD, lw=2.2, alpha=a_vs),
+                zorder=6,
+            )
 
     return fig_to_rgb(fig)
 
 
+# =========================================================================
+# SCENE 3: FRAMEWORK — GERMLINE QC, GREEDY LD PRUNING & TWO EQUATIONS
+# =========================================================================
 def render_scene_3(t: float, beats: list[float], S: dict) -> bytes:
     t1, t2 = beats[0], beats[0] + beats[1]
     fig, ax = new_canvas()
-    draw_header(ax, "PART 3  •  TWO-EQUATION BAYESIAN META-REGRESSION", "Four Linear Predictor Axes, Two Exact Non-Overlapping Likelihoods", ramp(t, 0.0, 0.7))
+    draw_header(
+        ax,
+        "PART 3  •  THE TWO-EQUATION STATISTICAL FRAMEWORK",
+        "Unified AF ≤ 0.001 Germline QC, Greedy |r| ≤ 0.05 Pruning & Two Exact Likelihoods",
+        ramp(t, 0.0, 0.7),
+    )
 
-    a1 = ramp(t, 0.25, 1.2)
-    draw_card(ax, 0.65, 5.82, 14.70, 1.48, edge=C_GOLD, alpha=0.92 * a1)
-    ax.text(8.0, 6.76, r"$\theta_i \;=\; \alpha_g \;+\; \beta_{\mathrm{LoF}}\,\mathrm{I}_{\mathrm{pLoF},i} \;+\; \beta_{\mathrm{AM}}\,x_{\mathrm{AM},i} \;+\; \beta_{\mathrm{con}}\,x_{\mathrm{con},i}$",
-            fontsize=24, color=FG_WHITE, ha="center", va="center", alpha=a1)
-    # 4 color-coded driver axis badges right underneath the predictor equation
-    axis_badges = [
-        (2.45, "Baseline Intercept (α_g)", C_CYAN),
-        (6.05, "Slope of pLoF (β_LoF)", C_CORAL),
-        (9.75, "Slope of AlphaMissense (β_AM)", C_GOLD),
-        (13.55, "Slope of Constraint (β_con)", C_PURPLE),
+    # Top Architecture Strip: Germline QC + Greedy LD Pruning (Beat 1)
+    a1 = ramp(t, 0.25, 1.1)
+    draw_card(ax, 0.60, 5.20, 14.80, 2.15, edge=C_GOLD, alpha=0.92 * a1)
+    ax.text(0.95, 6.96, "Stage 1: Clean Germline Coding QC (AF ≤ 0.001)",
+            fontsize=14.0, fontweight="bold", color=C_GOLD, alpha=a1)
+
+    # Left half of top strip: QC checklist
+    qc_lines = [
+        ("✓  Keep 100% protein-altering coding: pLoF, missense, inframe indels", C_EMERALD, 6.46),
+        ("✕  Exclude synonymous & non-coding splice variants before calibration", C_CORAL, 6.02),
+        ("✕  Filter IGLL5 (chr22q11.22): B-cell AID hypermutation & IGLL1 paralog", C_CORAL, 5.58),
     ]
-    for bx, blbl, bcol in axis_badges:
-        draw_pill(ax, bx, 6.12, blbl, bcol, fill_col=BG_CARD, fs=10.0, alpha=a1, ha="center", z=5)
+    for txt, col, yy in qc_lines:
+        ax.text(0.95, yy, txt, fontsize=10.8, fontweight="bold", color=col, alpha=a1)
 
-    a2 = ramp(t, t1, t1 + 1.1)
+    # Right half of top strip: Compact animated LD pruning diagram
+    ax.plot([8.85, 8.85], [5.38, 7.15], color=GRID_COL, lw=1.2, alpha=a1)
+    ax.text(9.18, 6.96, "MAC-Ordered Greedy |r| > 0.05 Pruning", fontsize=13.0, fontweight="bold", color=C_CYAN, alpha=a1)
+    p_pr = ramp(t, 1.8, 3.8)
+    nodes = [
+        (10.05, 6.38, 190, "MAC 42", True),
+        (9.45,  5.72,  90, "MAC 7",  False),
+        (10.75, 5.72, 100, "MAC 11", False),
+        (12.35, 6.40, 170, "MAC 19", True),
+        (11.85, 5.72,  85, "MAC 4",  False),
+        (13.05, 5.72,  80, "MAC 3",  False),
+        (14.45, 6.18, 140, "MAC 9",  True),
+    ]
+    edges = [(0, 1), (0, 2), (1, 2), (3, 4), (3, 5)]
+    for u, v in edges:
+        ea = max(0.08, 1.0 - 0.88 * p_pr) * a1
+        ax.plot([nodes[u][0], nodes[v][0]], [nodes[u][1], nodes[v][1]], color=C_CORAL, lw=2.0, ls="--" if p_pr > 0.5 else "-", alpha=ea, zorder=3)
+    for nx, ny, sz, lbl, keep in nodes:
+        na = (1.0 if keep else max(0.16, 1.0 - 0.82 * p_pr)) * a1
+        col = C_CYAN if (keep and p_pr > 0.2) else (FG_WHITE if keep else C_CORAL)
+        ax.scatter([nx], [ny], s=sz, color=col, alpha=na, edgecolors=FG_WHITE, lw=1.2, zorder=5)
+        ax.text(nx, ny - 0.24, lbl, fontsize=8.4, fontweight="bold", color=col if keep else FG_MUTED, ha="center", va="top", alpha=na)
+
+    # Bottom Left: Equation 1 (Beat 2)
+    a2 = ramp(t, t1, t1 + 1.0)
     if a2 > 0.01:
-        draw_card(ax, 0.65, 0.80, 7.10, 4.70, edge=C_CYAN, alpha=0.92 * a2)
-        ax.text(1.05, 5.04, "Equation 1: Covariate-Adjusted Variants", fontsize=16, fontweight="bold", color=C_CYAN, alpha=a2)
-        ax.text(1.05, 4.64, "Meta-Analyzed with Age, Sex & Ancestry PCs (!used_firth_fallback)", fontsize=12.2, color=FG_MUTED, alpha=a2)
-        ax.text(4.20, 3.78, r"$\hat{\beta}_{i,\mathrm{meta}} - \mu_{0,\mathrm{meta}} \;\sim\; \mathcal{N}\!\left(\theta_i,\; \lambda_{\mathrm{meta}}\,\hat{v}_{i,\mathrm{meta}}\right)$",
-                fontsize=20, color=FG_WHITE, ha="center", va="center", alpha=a2)
-        xg = np.linspace(1.6, 6.8, 160)
-        yg = 1.40 + 1.50 * np.exp(-0.5 * ((xg - 4.2) / 0.72) ** 2)
-        ax.plot(xg, yg, color=C_CYAN, lw=3.0, alpha=a2, zorder=4)
-        ax.fill_between(xg, 1.40, yg, color=C_CYAN, alpha=0.16 * a2, zorder=3)
-        ax.text(4.20, 1.06, "Centered at cohort IVW mean μ₀  •  Robust MAD² dispersion floor λ_meta", fontsize=11.6, fontweight="bold", color=C_CYAN, ha="center", alpha=a2)
+        draw_card(ax, 0.60, 0.68, 7.15, 4.18, edge=C_CYAN, alpha=0.92 * a2)
+        ax.text(0.98, 4.44, "Equation 1: Covariate-Adjusted Variants  (I_meta)", fontsize=14.8, fontweight="bold", color=C_CYAN, alpha=a2)
+        ax.text(0.98, 4.06, "Converged single-variant meta-analysis adjusted for age, sex & ancestry PCs", fontsize=10.6, color=FG_MUTED, alpha=a2)
+        ax.text(4.18, 3.24, r"$\hat{\beta}_{i,\mathrm{meta}} - \mu_{0,\mathrm{meta}} \;\sim\; \mathcal{N}\!\left(\theta_i,\; \lambda_{\mathrm{meta}}\,\hat{v}_{i,\mathrm{meta}}\right)$",
+                fontsize=19.2, color=FG_WHITE, ha="center", va="center", alpha=a2)
+        xg = np.linspace(1.6, 6.75, 160)
+        yg = 1.32 + 1.25 * np.exp(-0.5 * ((xg - 4.18) / 0.72) ** 2)
+        ax.plot(xg, yg, color=C_CYAN, lw=2.8, alpha=a2, zorder=4)
+        ax.fill_between(xg, 1.32, yg, color=C_CYAN, alpha=0.16 * a2, zorder=3)
+        ax.text(4.18, 0.96, "Centered at cohort IVW bulk mean μ₀  •  Robust MAD² dispersion floor λ_meta", fontsize=10.6, fontweight="bold", color=C_CYAN, ha="center", alpha=a2)
 
-    a3 = ramp(t, t2, t2 + 1.1)
+    # Bottom Right: Equation 2 (Beat 3)
+    a3 = ramp(t, t2, t2 + 1.0)
     if a3 > 0.01:
-        draw_card(ax, 8.25, 0.80, 7.10, 4.70, edge=C_EMERALD, alpha=0.92 * a3)
-        ax.text(8.65, 5.04, "Equation 2: Ultra-Rare Count-Only Variants", fontsize=16, fontweight="bold", color=C_EMERALD, alpha=a3)
-        ax.text(8.65, 4.64, "Exact Discrete Allele Counts — Zero Pseudocounts (used_firth_fallback)", fontsize=12.2, color=FG_MUTED, alpha=a3)
-        ax.text(11.80, 3.82, r"$y_i \mid m_i \;\sim\; \mathrm{BetaBinomial}\!\left(m_i,\; \mathrm{logit}^{-1}(\eta_{0,s(i)} + \theta_i),\; \phi_c\right)$",
-                fontsize=18.2, color=FG_WHITE, ha="center", va="center", alpha=a3)
-        ax.text(11.80, 3.06, r"$\eta_{0,s(i)} = \ln\!\left(\frac{\mathrm{AN}_{1,i}}{\mathrm{AN}_{0,i}}\right) + d_0 + d_{\mathrm{strat}(i)}$",
-                fontsize=17.2, color=C_GOLD, ha="center", va="center", alpha=a3)
-        ax.text(8.65, 2.12, "•  Singletons (m = 1): Exact Bernoulli — zero Firth bias", fontsize=12.8, color=FG_WHITE, alpha=a3)
-        ax.text(8.65, 1.62, "•  Multi-carrier (m ≥ 2): Cohort ϕ_c absorbs overdispersion", fontsize=12.8, color=FG_WHITE, alpha=a3)
-        ax.text(8.65, 1.12, "•  Discrete (AN₁, AN₀) strata calibrate sub-study sample sizes", fontsize=12.8, color=C_EMERALD, fontweight="bold", alpha=a3)
+        draw_card(ax, 8.25, 0.68, 7.15, 4.18, edge=C_EMERALD, alpha=0.92 * a3)
+        ax.text(8.63, 4.44, "Equation 2: Ultra-Rare Allele Counts  (I_count)", fontsize=14.8, fontweight="bold", color=C_EMERALD, alpha=a3)
+        ax.text(8.63, 4.06, "Exact discrete case/control counts — zero Firth or Jeffreys pseudocounts", fontsize=10.6, color=FG_MUTED, alpha=a3)
+        ax.text(11.82, 3.30, r"$y_i \mid m_i \;\sim\; \mathrm{BetaBinomial}\!\left(m_i,\; \mathrm{logit}^{-1}(\eta_{0,s(i)} + \theta_i),\; \phi_c\right)$",
+                fontsize=17.4, color=FG_WHITE, ha="center", va="center", alpha=a3)
+        ax.text(11.82, 2.58, r"$\eta_{0,s(i)} = \ln\!\left(\frac{\mathrm{AN}_{1,i}}{\mathrm{AN}_{0,i}}\right) + d_0 + d_{\mathrm{strat}(i)}$",
+                fontsize=16.4, color=C_GOLD, ha="center", va="center", alpha=a3)
+        ax.text(8.63, 1.84, "•  Singletons (m = 1): Exact Bernoulli trial — zero pseudocount drift", fontsize=11.4, color=FG_WHITE, alpha=a3)
+        ax.text(8.63, 1.40, "•  Multi-carrier (m ≥ 2): Concentration ϕ_c absorbs sub-cohort clustering", fontsize=11.4, color=FG_WHITE, alpha=a3)
+        ax.text(8.63, 0.96, "•  Discrete (AN₁, AN₀) ridge strata calibrate multi-biobank sample sizes", fontsize=11.4, fontweight="bold", color=C_EMERALD, alpha=a3)
 
     return fig_to_rgb(fig)
 
 
+# =========================================================================
+# SCENE 4: BAYESIAN EVIDENCE — LAPLACE INTEGRAL, BMA & 4-AXIS ATTRIBUTION
+# =========================================================================
 def render_scene_4(t: float, beats: list[float], S: dict) -> bytes:
-    t1 = beats[0]
+    t1, t2 = beats[0], beats[0] + beats[1]
     fig, ax = new_canvas()
-    draw_header(ax, "PART 4  •  LAPLACE MARGINAL LIKELIHOODS & FOUR-AXIS ATTRIBUTION", "Combined Omnibus BF_joint and Exact Four-Axis Driver Decomposition", ramp(t, 0.0, 0.7))
+    draw_header(
+        ax,
+        "PART 4  •  LAPLACE MARGINAL LIKELIHOODS & FOUR-AXIS ATTRIBUTION",
+        "Bayesian Model Averaging, Occam Regularization & Exact Driver Decomposition",
+        ramp(t, 0.0, 0.7),
+    )
 
-    a1 = ramp(t, 0.3, 1.2)
-    draw_card(ax, 0.65, 4.25, 14.70, 3.00, edge=C_PURPLE, alpha=0.90 * a1)
-    ax.text(1.05, 6.80, "Exact Laplace Marginal Likelihoods Across 7 Nested Moderator Subsets  (Prior Scales σ ∈ {0.25, 0.50, 1.0})",
-            fontsize=14.6, fontweight="bold", color=C_PURPLE, alpha=a1)
+    # Top Left: Geometric Laplace Approximation Curve (Beat 1)
+    a1 = ramp(t, 0.25, 1.1)
+    if a1 > 0.01:
+        draw_card(ax, 0.60, 4.18, 6.75, 3.16, edge=C_CYAN, alpha=0.92 * a1)
+        ax.text(0.95, 6.96, "Exact Laplace Evidence Integral (Automatic Occam's Razor)", fontsize=13.2, fontweight="bold", color=C_CYAN, alpha=a1)
 
-    mods = [
-        ("M1: pLoF", C_CORAL), ("M2: AM", C_GOLD), ("M3: Con", C_PURPLE),
-        ("M4: LoF+Con", "#94a3b8"), ("M5: AM+LoF", "#fb923c"), ("M6: AM+Con", "#a78bfa"), ("M7: All 3", C_EMERALD),
-    ]
-    for idx, (m_lbl, m_col) in enumerate(mods):
-        mx = 1.05 + idx * 2.02
-        ma = ramp(t, 0.45 + idx * 0.13, 1.05 + idx * 0.13)
-        draw_card(ax, mx, 5.58, 1.86, 0.84, edge=m_col, fill="#111827", alpha=0.90 * ma, lw=1.4, z=3)
-        ax.text(mx + 0.93, 6.00, m_lbl, fontsize=11.2, fontweight="bold", color=m_col, ha="center", va="center", alpha=ma)
+        px0, py0, pw, ph = 1.05, 5.15, 5.85, 1.50
+        xs = np.linspace(-3.0, 3.0, 180)
+        # Concave posterior density exp(-0.5*(x-0.6)^2/0.55^2) vs broader prior
+        post_y = np.exp(-0.5 * ((xs - 0.55) / 0.52) ** 2)
+        prior_y = 0.42 * np.exp(-0.5 * (xs / 1.45) ** 2)
+        def sx(v): return px0 + ((v + 3.0) / 6.0) * pw
+        def sy(v): return py0 + v * ph
 
-    ax.text(8.0, 4.78, r"$\mathrm{Null}\;\mathcal{M}_{00}:\;\alpha_g \sim \mathcal{N}(0,\,\hat{\tau}_0^2),\;\boldsymbol{\beta}_g = \mathbf{0} \qquad\text{(Empirical-Bayes }\hat{\tau}_0\text{ across central 99\% of genes)}$",
-            fontsize=16.8, color=FG_WHITE, ha="center", va="center", alpha=a1)
+        ax.plot([px0, px0 + pw], [py0, py0], color="#475569", lw=1.2, alpha=a1)
+        ax.plot([sx(v) for v in xs], [sy(v) for v in prior_y], color=FG_MUTED, ls="--", lw=1.6, alpha=0.8 * a1)
+        ax.fill_between([sx(v) for v in xs], py0, [sy(v) for v in post_y], color=C_CYAN, alpha=0.22 * a1)
+        ax.plot([sx(v) for v in xs], [sy(v) for v in post_y], color=C_CYAN, lw=2.6, alpha=a1)
+        ax.plot([sx(0.55), sx(0.55)], [py0, sy(1.0)], color=C_GOLD, ls=":", lw=1.6, alpha=a1)
+        ax.scatter([sx(0.55)], [sy(1.0)], s=55, color=C_GOLD, zorder=6, alpha=a1)
+        ax.text(sx(0.95), sy(0.88), "Unique MAP θ̂", fontsize=9.8, fontweight="bold", color=C_GOLD, alpha=a1)
+        ax.text(sx(-2.70), sy(0.44), "Prior N(0, Σ₀)", fontsize=9.4, color=FG_MUTED, alpha=a1)
+        ax.text(sx(1.25), sy(0.40), "H = −∇²L + Σ₀⁻¹", fontsize=9.4, color=C_CYAN, alpha=a1)
 
-    a2 = ramp(t, t1, t1 + 1.1)
+        ax.text(3.98, 4.58, r"$\ln p(\mathbf{D}_g \mid m, \sigma) = \mathcal{L}_g(\hat{\boldsymbol{\vartheta}}) - \frac{1}{2}\hat{\boldsymbol{\vartheta}}^\top\boldsymbol{\Sigma}_0^{-1}\hat{\boldsymbol{\vartheta}} - \frac{1}{2}\ln\det(\boldsymbol{\Sigma}_0\mathbf{H})$",
+                fontsize=12.6, color=FG_WHITE, ha="center", va="center", alpha=a1)
+
+    # Top Right: 7 Nested Moderator Subsets + Empirical-Bayes Null (Beat 2)
+    a2 = ramp(t, t1, t1 + 1.0)
     if a2 > 0.01:
-        draw_card(ax, 0.65, 0.72, 14.70, 3.20, edge=C_GOLD, alpha=0.92 * a2)
-        ax.text(8.0, 3.48, "Combined Omnibus BF_joint  &  Explicit Four-Axis Driver Attribution", fontsize=16.5, fontweight="bold", color=C_GOLD, ha="center", alpha=a2)
+        draw_card(ax, 7.65, 4.18, 7.75, 3.16, edge=C_PURPLE, alpha=0.92 * a2)
+        ax.text(8.00, 6.96, "7 Nested Moderator Subsets × 3 Prior Scales σ ∈ {0.25, 0.5, 1.0}", fontsize=13.2, fontweight="bold", color=C_PURPLE, alpha=a2)
+
+        mods_r1 = [("M1: pLoF", C_CORAL), ("M2: AM", C_GOLD), ("M3: Constraint", C_PURPLE)]
+        for idx, (lbl, col) in enumerate(mods_r1):
+            mx = 8.00 + idx * 2.40
+            draw_card(ax, mx, 5.95, 2.22, 0.70, edge=col, fill=BG_CARD, alpha=0.92 * a2, lw=1.4, z=3)
+            ax.text(mx + 1.11, 6.30, lbl, fontsize=10.8, fontweight="bold", color=col, ha="center", va="center", alpha=a2)
+
+        mods_r2 = [("M4: LoF+Con", "#94a3b8"), ("M5: AM+LoF", "#fb923c"), ("M6: AM+Con", "#a78bfa"), ("M7: All 3", C_EMERALD)]
+        for idx, (lbl, col) in enumerate(mods_r2):
+            mx = 8.00 + idx * 1.80
+            draw_card(ax, mx, 5.10, 1.66, 0.64, edge=col, fill=BG_CARD, alpha=0.90 * a2, lw=1.3, z=3)
+            ax.text(mx + 0.83, 5.42, lbl, fontsize=9.8, fontweight="bold", color=col, ha="center", va="center", alpha=a2)
+
+        ax.text(11.52, 4.58, r"$\mathrm{Null}\;\mathcal{M}_{00}:\;\alpha_g \sim \mathcal{N}(0,\hat{\tau}_0^2),\;\boldsymbol{\beta}_g=\mathbf{0}\;\;\text{(EB }\hat{\tau}_0\text{ across central 99\%)}$",
+                fontsize=12.6, color=FG_WHITE, ha="center", va="center", alpha=a2)
+
+    # Bottom Full Card: Omnibus BF_joint + 4 Atomic Driver Boxes (Beat 3)
+    a3 = ramp(t, t2, t2 + 1.0)
+    if a3 > 0.01:
+        draw_card(ax, 0.60, 0.62, 14.80, 3.24, edge=C_GOLD, alpha=0.93 * a3)
+        ax.text(8.0, 3.46, "Combined Omnibus BF_joint  &  Explicit Four-Axis Driver Attribution", fontsize=16.0, fontweight="bold", color=C_GOLD, ha="center", alpha=a3)
         ax.text(8.0, 2.66, r"$\mathrm{BF}_{\mathrm{joint}} \;=\; \frac{1}{3}\,\mathrm{BF}_{\mathrm{intercept}} \;+\; \frac{1}{3}\,\mathrm{BF}_{\beta\text{-only}} \;+\; \frac{1}{3}\,\mathrm{BF}_{\mathrm{full}}$",
-                fontsize=19.0, color=FG_WHITE, ha="center", va="center", alpha=a2)
-        # 4 atomic driver boxes
+                fontsize=19.2, color=FG_WHITE, ha="center", va="center", alpha=a3)
+
         axes_4 = [
-            (0.95,  "1. Baseline Intercept", "log₁₀ BF_α  (α_g)", C_CYAN),
-            (4.55,  "2. Slope of pLoF",     "log₁₀ BF_M1  (β_LoF)", C_CORAL),
-            (8.15,  "3. Slope of AlphaMissense", "log₁₀ BF_M2  (β_AM)", C_GOLD),
-            (11.75, "4. Slope of Constraint", "log₁₀ BF_M3  (β_con)", C_PURPLE),
+            (0.95,  "1. Baseline Intercept",     "log₁₀ BF_α   (α_g)",    C_CYAN),
+            (4.55,  "2. Slope of pLoF",          "log₁₀ BF_M1  (β_LoF)",  C_CORAL),
+            (8.15,  "3. Slope of AlphaMissense", "log₁₀ BF_M2  (β_AM)",   C_GOLD),
+            (11.75, "4. Slope of Constraint",    "log₁₀ BF_M3  (β_con)",  C_PURPLE),
         ]
         for bx, t_top, t_sub, bcol in axes_4:
-            draw_card(ax, bx, 1.02, 3.30, 1.05, edge=bcol, fill=BG_CARD, alpha=0.94 * a2, lw=1.4, z=3)
-            ax.text(bx + 1.65, 1.72, t_top, fontsize=11.4, fontweight="bold", color=bcol, ha="center", va="center", alpha=a2)
-            ax.text(bx + 1.65, 1.30, t_sub, fontsize=10.5, color=FG_MUTED, ha="center", va="center", alpha=a2)
+            draw_card(ax, bx, 0.94, 3.30, 1.12, edge=bcol, fill=BG_CARD, alpha=0.95 * a3, lw=1.4, z=3)
+            ax.text(bx + 1.65, 1.70, t_top, fontsize=11.4, fontweight="bold", color=bcol, ha="center", va="center", alpha=a3)
+            ax.text(bx + 1.65, 1.24, t_sub, fontsize=10.5, color=FG_MUTED, ha="center", va="center", alpha=a3)
 
     return fig_to_rgb(fig)
 
 
-def _draw_morph_scatter(ax, x0, y0, w, h, title, pts, morph_p, show_lbls_p, hl_labels):
+# =========================================================================
+# SCENE 5: FREQUENTIST vs. BAYESIAN EXOME-WIDE CALIBRATION MORPH
+# =========================================================================
+def _draw_morph_scatter(ax, x0, y0, w, h, title, pts, morph_p, show_lbls_p, hl_labels, summary_pill):
     draw_card(ax, x0, y0, w, h, edge="#334155", alpha=0.92)
-    ax.text(x0 + 0.35, y0 + h - 0.42, title, fontsize=15, fontweight="bold", color=FG_WHITE)
+    ax.text(x0 + 0.32, y0 + h - 0.40, title, fontsize=14.4, fontweight="bold", color=FG_WHITE)
+    if morph_p > 0.55:
+        draw_pill(ax, x0 + w - 0.25, y0 + h - 0.40, summary_pill, C_EMERALD, fill_col=BG_CARD, fs=8.8, alpha=ramp(morph_p, 0.55, 0.95), ha="right")
 
     px0, py0 = x0 + 0.85, y0 + 0.72
-    pw, ph = w - 1.20, h - 1.40
+    pw, ph = w - 1.18, h - 1.42
     x_max = 30.0
     y_min, y_max = -2.8, 22.5
 
@@ -451,8 +632,8 @@ def _draw_morph_scatter(ax, x0, y0, w, h, title, pts, morph_p, show_lbls_p, hl_l
     if morph_p > 0.05:
         y_bf2 = sy(2.0)
         x_p56 = sx(5.602)
-        ax.add_patch(FancyBboxPatch((px0, y_bf2), pw, py0 + ph - y_bf2, boxstyle="square,pad=0", facecolor=C_EMERALD, edgecolor="none", alpha=0.09 * morph_p, zorder=2))
-        ax.add_patch(FancyBboxPatch((x_p56, py0), px0 + pw - x_p56, y_bf2 - py0, boxstyle="square,pad=0", facecolor=C_CORAL, edgecolor="none", alpha=0.09 * morph_p, zorder=2))
+        ax.add_patch(FancyBboxPatch((px0, y_bf2), pw, py0 + ph - y_bf2, boxstyle="square,pad=0", facecolor=C_EMERALD, edgecolor="none", alpha=0.085 * morph_p, zorder=2))
+        ax.add_patch(FancyBboxPatch((x_p56, py0), px0 + pw - x_p56, y_bf2 - py0, boxstyle="square,pad=0", facecolor=C_CORAL, edgecolor="none", alpha=0.085 * morph_p, zorder=2))
         ax.plot([px0, px0 + pw], [y_bf2, y_bf2], color=C_EMERALD, ls="--", lw=1.2, alpha=0.75 * morph_p, zorder=3)
 
     ax.plot([sx(5.602), sx(5.602)], [py0, py0 + ph], color="#64748b", ls="--", lw=1.1, alpha=0.7, zorder=3)
@@ -461,43 +642,40 @@ def _draw_morph_scatter(ax, x0, y0, w, h, title, pts, morph_p, show_lbls_p, hl_l
     ax.plot([px0, px0], [py0, py0 + ph], color="#64748b", lw=1.2, zorder=3)
 
     for tk in [0, 10, 20, 30]:
-        ax.text(sx(tk), py0 - 0.24, str(tk), fontsize=10.5, color=FG_MUTED, ha="center")
+        ax.text(sx(tk), py0 - 0.24, str(tk), fontsize=10.2, color=FG_MUTED, ha="center")
     for yk in [0, 2, 10, 20]:
-        ax.text(px0 - 0.14, sy(yk), str(yk), fontsize=10.5, color=FG_MUTED, ha="right", va="center")
+        ax.text(px0 - 0.14, sy(yk), str(yk), fontsize=10.2, color=FG_MUTED, ha="right", va="center")
 
-    ax.text(px0 + pw * 0.5, py0 - 0.50, "Original Pre-Synonymous  −log₁₀(p)", fontsize=11.5, color=FG_MUTED, ha="center")
-    ax.text(x0 + 0.22, py0 + ph * 0.5, "Combined  log₁₀(BF_joint)", fontsize=11.5, color=FG_MUTED, rotation=90, va="center", ha="center")
+    ax.text(px0 + pw * 0.5, py0 - 0.50, "Frequentist Meta-Regression  −log₁₀(p)", fontsize=11.0, color=FG_MUTED, ha="center")
+    ax.text(x0 + 0.22, py0 + ph * 0.5, "Bayesian  log₁₀(BF_joint)", fontsize=11.0, color=FG_MUTED, rotation=90, va="center", ha="center")
+
+    drv_col_map = {"intercept": C_CYAN, "lof": C_CORAL, "am": C_GOLD, "con": C_PURPLE}
 
     bg_x, bg_y = [], []
     fp_x, fp_y = [], []
     gg_x, gg_y = [], []
-    sg_x, sg_y = [], []
-    ttn_pt = None
+    sg_x, sg_y, sg_c = [], [], []
     lbl_pts = []
 
-    for gname, xp, bfj, is_g in pts:
+    for gname, xp, bfj, is_g, pkey in pts:
         y_start = min(xp * 0.70, 20.5)
         yv = y_start * (1.0 - morph_p) + bfj * morph_p
         xx, yy = sx(xp), sy(yv)
-        if gname == "TTN":
-            ttn_pt = (xx, yy, bfj)
-        elif is_g:
+        if is_g:
             gg_x.append(xx); gg_y.append(yy)
         elif bfj >= 2.0:
-            sg_x.append(xx); sg_y.append(yy)
+            sg_x.append(xx); sg_y.append(yy); sg_c.append(drv_col_map.get(pkey, C_EMERALD))
         elif xp >= 5.602:
             fp_x.append(xx); fp_y.append(yy)
         else:
             bg_x.append(xx); bg_y.append(yy)
         if gname in hl_labels:
-            lbl_pts.append((gname, xx, yy, bfj, is_g or gname == "TTN"))
+            lbl_pts.append((gname, xx, yy, bfj, drv_col_map.get(pkey, C_GOLD)))
 
     if bg_x: ax.scatter(bg_x, bg_y, s=14, color="#475569", alpha=0.45, zorder=3)
-    if fp_x: ax.scatter(fp_x, fp_y, s=28, color=C_CORAL, alpha=0.65, zorder=4)
-    if gg_x: ax.scatter(gg_x, gg_y, s=46, color=C_CORAL, marker="D", edgecolors=FG_WHITE, linewidths=0.5, alpha=0.90, zorder=5)
-    if sg_x: ax.scatter(sg_x, sg_y, s=54, color=C_EMERALD, edgecolors=FG_WHITE, linewidths=0.6, alpha=0.95, zorder=6)
-    if ttn_pt:
-        ax.scatter([ttn_pt[0]], [ttn_pt[1]], s=210, color=C_CORAL, marker="*", edgecolors=C_GOLD, linewidths=1.2, zorder=8)
+    if fp_x: ax.scatter(fp_x, fp_y, s=28, color=C_CORAL, alpha=0.60, zorder=4)
+    if gg_x: ax.scatter(gg_x, gg_y, s=46, color=C_CORAL, marker="D", edgecolors=FG_WHITE, linewidths=0.5, alpha=0.88, zorder=5)
+    if sg_x: ax.scatter(sg_x, sg_y, s=60, c=sg_c, edgecolors=FG_WHITE, linewidths=0.65, alpha=0.96, zorder=6)
 
     if show_lbls_p > 0.02:
         placed_boxes = []
@@ -506,11 +684,9 @@ def _draw_morph_scatter(ax, x0, y0, w, h, title, pts, morph_p, show_lbls_p, hl_l
             ( 0.52,  0.10), ( 0.52,  0.42), ( 0.52, -0.40), (-0.50,  0.38),
             ( 0.18,  0.54), ( 0.18, -0.52), ( 0.85,  0.26), ( 0.85, -0.26),
         ]
-        ordered_lbls = sorted(lbl_pts, key=lambda r: (0 if r[0] == "TTN" else 1, -r[2], -r[1]))
-        for gname, xx, yy, bfj, is_bad in ordered_lbls:
-            col = C_CORAL if is_bad else C_GOLD
-            txt = f"★ TTN ({bfj:+.2f})" if gname == "TTN" else gname
-            tw = 0.105 * len(txt) + 0.08
+        ordered_lbls = sorted(lbl_pts, key=lambda r: (-r[2], -r[1]))
+        for gname, xx, yy, bfj, col in ordered_lbls:
+            tw = 0.105 * len(gname) + 0.08
             th = 0.27
             best_c = None
             best_pen = 1e18
@@ -529,12 +705,8 @@ def _draw_morph_scatter(ax, x0, y0, w, h, title, pts, morph_p, show_lbls_p, hl_l
                 for _, qx, qy, _, _ in lbl_pts:
                     if bx0 - 0.05 <= qx <= bx1 + 0.05 and by0 - 0.05 <= qy <= by1 + 0.05:
                         pen += 4e3
-                if is_bad and ly > sy(1.8):
-                    pen += 50.0
-                if gname == "TTN" and dx < 0:
-                    pen += 80.0
-                if (not is_bad) and ly < sy(2.0):
-                    pen += 50.0
+                if ly < sy(2.2):
+                    pen += 8e3
                 pen += math.hypot(dx, dy)
                 if pen < best_pen:
                     best_pen = pen
@@ -543,37 +715,65 @@ def _draw_morph_scatter(ax, x0, y0, w, h, title, pts, morph_p, show_lbls_p, hl_l
             placed_boxes.append((bx0, bx1, by0, by1))
             ax.plot([xx, lx], [yy, ly], color=col, lw=0.9, alpha=0.65 * show_lbls_p, zorder=8)
             ax.text(
-                lx, ly, txt, fontsize=11.0, fontweight="bold", color=col, ha=ha, va="center", alpha=show_lbls_p,
-                bbox=dict(boxstyle="round,pad=0.10", facecolor=BG_PANEL, edgecolor="none", alpha=0.78 * show_lbls_p),
+                lx, ly, gname, fontsize=10.8, fontweight="bold", color=col, ha=ha, va="center", alpha=show_lbls_p,
+                bbox=dict(boxstyle="round,pad=0.10", facecolor=BG_PANEL, edgecolor="none", alpha=0.80 * show_lbls_p),
                 zorder=9
             )
+
+    if morph_p > 0.65:
+        a_zn = ramp(morph_p, 0.65, 1.0)
+        ax.text(px0 + pw - 0.12, sy(-2.15), "Frequentist FP & large-gene inflation → collapsed to null",
+                fontsize=9.2, fontweight="bold", color=C_CORAL, ha="right", alpha=a_zn,
+                bbox=dict(boxstyle="round,pad=0.12", facecolor=BG_PANEL, edgecolor="none", alpha=0.72 * a_zn),
+                zorder=10)
 
 
 def render_scene_5(t: float, beats: list[float], S: dict) -> bytes:
     t1, t2 = beats[0], beats[0] + beats[1]
     fig, ax = new_canvas()
-    draw_header(ax, "PART 5  •  FREQUENTIST −log₁₀(p) MORPHING INTO BAYESIAN log₁₀(BF_JOINT)",
-                "Zero Giant Genes Survive Across All 7 Cohorts — True Germline Drivers Emerge", ramp(t, 0.0, 0.7))
+    draw_header(
+        ax,
+        "PART 5  •  FREQUENTIST vs. BAYESIAN EXOME-WIDE CALIBRATION  (AF ≤ 10⁻³)",
+        "Empirical Comparison: Collapsing Frequentist Inflation While Isolating True Drivers",
+        ramp(t, 0.0, 0.7),
+    )
 
-    morph_p = ramp(t, t1 + 0.2, t1 + 3.6)
+    morph_p = ramp(t, t1 + 0.2, t1 + 3.4)
     lbl_p   = ramp(t, t2 - 0.5, t2 + 1.0)
 
     _draw_morph_scatter(
-        ax, 0.65, 0.75, 7.10, 6.50,
-        "Crohn's Disease (CD, AF ≤ 10⁻³)  •  Giants: 7 → 0",
+        ax, 0.60, 1.08, 7.15, 6.22,
+        "Crohn's Disease (CD)",
         S["cd_pts"], morph_p, lbl_p,
-        {"TTN", "MUC16", "NOD2", "TNFRSF6B", "SBNO2", "CSF2RB", "RBCK1"}
+        {"NOD2", "TNFRSF6B", "SBNO2", "CSF2RB", "RBCK1", "ATG4C"},
+        f"Freq {S['cd_orig_sig']} → Bayes {S['cd_bf2']}  |  0 Giants",
     )
     _draw_morph_scatter(
-        ax, 8.25, 0.75, 7.10, 6.50,
-        "All Epilepsy (EPI, AF ≤ 10⁻³)  •  Giants: 10 → 0",
+        ax, 8.25, 1.08, 7.15, 6.22,
+        "All Epilepsy (EPI)",
         S["ep_pts"], morph_p, lbl_p,
-        {"TTN", "MUC16", "SCN1A", "DEPDC5", "SLC2A1", "SLC6A1", "STXBP1", "KCNA2"}
+        {"SCN1A", "DEPDC5", "SLC2A1", "SLC6A1", "STXBP1", "KCNA2", "GABRA1"},
+        f"Freq {S['ep_orig_sig']} → Bayes {S['ep_bf2']}  |  0 Giants",
     )
+
+    # Clean bottom 4-axis legend strip
+    a_leg = ramp(t, 0.4, 1.2)
+    legend_items = [
+        (1.65, "● Baseline Intercept (α_g)", C_CYAN),
+        (4.80, "● Slope of pLoF (β_LoF)", C_CORAL),
+        (7.70, "● Slope of AM (β_AM)", C_GOLD),
+        (10.55, "● Slope of Constraint (β_con)", C_PURPLE),
+        (13.95, "◆ Large Coding Genes (0 / 71 Survive)", "#fb7185"),
+    ]
+    for lx, ltxt, lcol in legend_items:
+        ax.text(lx, 0.65, ltxt, fontsize=10.6, fontweight="bold", color=lcol, ha="center", va="center", alpha=a_leg)
 
     return fig_to_rgb(fig)
 
 
+# =========================================================================
+# SCENES 6–8: FOUR-AXIS DISCOVERIES & PATHWAY CONVERGENCE
+# =========================================================================
 def _draw_4axis_bars(ax, x, y, w, bf_vals: tuple[float, float, float, float], max_scale: float, prog: float, alpha_a: float):
     """Draws 4 compact side-by-side color-coded meters: Int(α), pLoF(M1), AM(M2), Con(M3)."""
     if alpha_a <= 0.01:
@@ -591,18 +791,15 @@ def _draw_4axis_bars(ax, x, y, w, bf_vals: tuple[float, float, float, float], ma
         is_top = (val == max_v and val >= 0.8) or (val >= 1.2)
         bar_x = sx + 0.04
         bar_w = slot_w - 0.16
-        # Top mini label + signed value
         txt_col = col if is_top else FG_MUTED
         ax.text(bar_x, y + 0.135, lbl, fontsize=8.3, fontweight="bold", color=txt_col, va="center", ha="left", alpha=alpha_a, zorder=5)
         ax.text(bar_x + bar_w, y + 0.135, f"{val:+.2f}", fontsize=8.3, fontweight="bold" if is_top else "normal",
                 color=txt_col, va="center", ha="right", alpha=alpha_a, zorder=5)
-        # Track background
         ax.add_patch(FancyBboxPatch(
             (bar_x, y - 0.065), bar_w, 0.11, boxstyle="round,pad=0,rounding_size=0.035",
             facecolor="#1e293b", edgecolor=col if is_top else "none", linewidth=0.55 if is_top else 0.0,
             alpha=0.88 * alpha_a, zorder=4
         ))
-        # Filled bar
         v_pos = max(0.0, val)
         fw = bar_w * min(v_pos / max_scale, 1.0) * prog
         if fw > 0.025:
@@ -625,7 +822,6 @@ def render_scene_6(t: float, beats: list[float], S: dict) -> bytes:
 
     a_intro = ramp(t, 0.3, 1.1)
 
-    # Left Container: Slope of pLoF & Slope of AlphaMissense
     draw_card(ax, 0.55, 0.56, 7.25, 6.76, edge=C_CORAL if t >= t1 - 0.2 else "#334155", alpha=0.92 * a_intro)
     ax.text(0.86, 6.96, "Slopes of pLoF (β_LoF) & AlphaMissense (β_AM)", fontsize=14.4, fontweight="bold", color=C_GOLD, alpha=a_intro)
     ax.text(0.86, 6.62, "33.3% of clean IBD hits  •  Rescues genes diluted by benign missense in flat ibdseq burden", fontsize=9.8, color=FG_MUTED, alpha=a_intro)
@@ -652,7 +848,6 @@ def render_scene_6(t: float, beats: list[float], S: dict) -> bytes:
             ax.text(1.04, yy + 0.96, role_s, fontsize=9.6, color=FG_MUTED, va="center", alpha=ca)
             _draw_4axis_bars(ax, 1.04, yy + 0.30, 6.26, vals4, scale_m, ramp(t, t1 + dly + 0.25, t1 + dly + 1.25), ca)
 
-    # Right Container: Baseline Intercept (α_g) — 66.7% of Clean IBD Hits
     draw_card(ax, 8.15, 0.56, 7.30, 6.76, edge=C_CYAN if t >= t2 - 0.2 else "#334155", alpha=0.92 * a_intro)
     ax.text(8.46, 6.96, "Baseline Intercept (α_g — 66.7% of Clean IBD Hits)", fontsize=14.4, fontweight="bold", color=C_CYAN, alpha=a_intro)
     ax.text(8.46, 6.62, "Two-equation pooling: Eq. 1 (age/sex/PC meta-β̂) + Eq. 2 (AN-stratified Beta-Binomial)", fontsize=9.8, color=FG_MUTED, alpha=a_intro)
@@ -695,7 +890,6 @@ def render_scene_7(t: float, beats: list[float], S: dict) -> bytes:
 
     a_intro = ramp(t, 0.3, 1.1)
 
-    # Left Container: AlphaMissense & Constraint Slopes (PTV-depleted channels & transporters)
     draw_card(ax, 0.55, 0.56, 7.35, 6.76, edge=C_GOLD if t >= t1 - 0.2 else "#334155", alpha=0.92 * a_intro)
     ax.text(0.86, 6.96, "Slopes of AlphaMissense (β_AM) & Constraint (β_con)", fontsize=14.0, fontweight="bold", color=C_GOLD, alpha=a_intro)
     ax.text(0.86, 6.62, "51.0% of clean Epi25 hits  •  Rescues essential channels & transporters lacking adult PTVs", fontsize=9.7, color=FG_MUTED, alpha=a_intro)
@@ -725,7 +919,6 @@ def render_scene_7(t: float, beats: list[float], S: dict) -> bytes:
             ax.text(1.00, yy + 0.74, role_s, fontsize=8.6, color=FG_MUTED, va="center", alpha=ca)
             _draw_4axis_bars(ax, 1.00, yy + 0.24, 6.42, vals4, scale_m, ramp(t, t1 + dly + 0.25, t1 + dly + 1.2), ca)
 
-    # Right Container: Unified pLoF + AM Synergy & Baseline Intercept Rescues
     draw_card(ax, 8.15, 0.56, 7.30, 6.76, edge=C_EMERALD if t >= t2 - 0.2 else "#334155", alpha=0.92 * a_intro)
     ax.text(8.46, 6.96, "pLoF Slope, Baseline Intercept & Multi-Axis Synergy", fontsize=14.0, fontweight="bold", color=C_EMERALD, alpha=a_intro)
     ax.text(8.46, 6.62, "Shared predictor θ_i unites split PTV & missense masks across synaptic regulators", fontsize=9.7, color=FG_MUTED, alpha=a_intro)
@@ -761,8 +954,12 @@ def render_scene_7(t: float, beats: list[float], S: dict) -> bytes:
 def render_scene_8(t: float, beats: list[float], S: dict) -> bytes:
     t1 = beats[0]
     fig, ax = new_canvas()
-    draw_header(ax, "PART 8  •  BIOLOGICAL CONVERGENCE ACROSS log₁₀(BF_JOINT) ≥ 2, ≥ 3, ≥ 4",
-                "Monotonic Pathway Fold-Enrichment Tightening Across IBD & Epilepsy (Unified AF ≤ 10⁻³)", ramp(t, 0.0, 0.7))
+    draw_header(
+        ax,
+        "PART 8  •  BIOLOGICAL CONVERGENCE ACROSS log₁₀(BF_JOINT) ≥ 2, ≥ 3, ≥ 4",
+        "Monotonic Pathway Fold-Enrichment Tightening Across IBD & Epilepsy (Unified AF ≤ 10⁻³)",
+        ramp(t, 0.0, 0.7),
+    )
 
     a1 = ramp(t, 0.3, 1.2)
     draw_card(ax, 0.65, 0.85, 7.10, 6.35, edge=C_CYAN, alpha=0.92 * a1)
@@ -816,11 +1013,11 @@ SCENE_RENDERERS = {
 }
 
 SCENE_CHAPTER_META = {
-    1: ("Giant-Gene Paradox", "Singleton Firth drift & within-gene LD inflation"),
-    2: ("Germline QC & LD Pruning", "Unified AF ≤ 0.001, IGLL5 filter & greedy |r| ≤ 0.05"),
-    3: ("Two-Equation Likelihood", "4-axis linear predictor + Gaussian & Beta-Binomial"),
-    4: ("Laplace BMA & 4-Axis Drivers", "Combined BF_joint & atomic driver decomposition"),
-    5: ("Exome-Wide Calibration Morph", "All giant genes drop to null across all 7 cohorts"),
+    1: ("Meta-Regression Intuition", "Continuous functional severity vs. split burden masks"),
+    2: ("Why Bayesian > Frequentist", "Pseudocount drift, sparse MLEs & null heterogeneity"),
+    3: ("Two-Equation Framework", "AF ≤ 0.001 QC, greedy |r| ≤ 0.05 & Gaussian + Beta-Binomial"),
+    4: ("Laplace BMA & 4-Axis Drivers", "Occam regularization, BF_joint & atomic driver axes"),
+    5: ("Frequentist vs. Bayesian Calibration", "Live exome-wide morph across IBD & Epilepsy"),
     6: ("IBD 4-Axis Discoveries", "pLoF/AM slopes vs. Baseline Intercept rescues"),
     7: ("Epilepsy 4-Axis Discoveries", "AM & Constraint slopes, syndrome shift & synergy"),
     8: ("Pathway Convergence", "Monotonic fold-enrichment across BF ≥ 2, 3, 4"),
@@ -862,9 +1059,8 @@ def _render_frame_worker(args):
 def render_preview_frames(out_dir: str):
     os.makedirs(out_dir, exist_ok=True)
     S = load_live_summary_stats()
-    # End-of-scene previews for scenes 3, 4, 6, 7, 8
     from PIL import Image
-    for sc_id in [3, 4, 6, 7, 8]:
+    for sc_id in [1, 2, 3, 4, 5]:
         beats = [8.0, 8.0, 8.0]
         raw = SCENE_RENDERERS[sc_id](22.0, beats, S)
         img = Image.frombytes("RGB", (W_PX, H_PX), raw)
@@ -877,39 +1073,37 @@ def build_video():
     S = load_live_summary_stats()
     tmp = tempfile.mkdtemp(prefix="3b1b_vid_")
     n_scenes = len(SCENE_RENDERERS)
-    print(f"Building {n_scenes}-scene 3Blue1Brown 4-Axis video in {tmp} ...", flush=True)
-
-    ttn_uc_bf = S["ttn_uc"]["bfj"]
-    ttn_ibd_bf = S["ttn_ibd"]["bfj"]
-    ttn_epi_bf = S["ttn_epi"]["bfj"]
+    print(f"Building {n_scenes}-scene 3Blue1Brown Bayesian Meta-Regression video in {tmp} ...", flush=True)
 
     # Spoken narration strictly avoids reading alphanumeric gene symbols out loud!
     scenes_script = [
         (1, [
-            "Why does Titin, a giant muscle protein spanning three hundred and sixty-three exons and over eight thousand rare coding variants, appear highly significant in standard rare-variant association tests for both inflammatory bowel disease and epilepsy?",
-            "Two statistical traps compound in large genes. First, in unbalanced case-control studies, small-sample Firth and pseudocount biases on ultra-rare singletons do not cancel out; summed across thousands of variants, tiny per-variant biases scale with the square root of gene length.",
-            "Second, correlated coding variants in linkage disequilibrium above absolute r equals point zero five travel together on shared haplotypes, double-counting background noise and inflating false positives."
+            "In rare-variant exome sequencing, every protein-coding gene carries dozens to thousands of rare alleles—most benign, a few severely damaging. Standard gene-burden tests force hard binary cutoffs, splitting truncating alleles from missense variants and averaging pathogenic mutations together with neutral background noise.",
+            "Gene-level meta-regression offers a far cleaner geometry. Instead of collapsing variants into separate flat buckets, we model each coding variant's log-odds effect as a smooth function of its biological severity—rising along AlphaMissense pathogenicity and evolutionary constraint, while adding a shared step for predicted loss-of-function.",
+            "That puts every rare variant in a gene onto a single four-axis linear predictor: a baseline gene intercept alpha g, plus three functional slopes for loss-of-function, AlphaMissense severity, and evolutionary constraint."
         ]),
         (2, [
-            "To ensure clean germline inputs across both inflammatory bowel disease and epilepsy at a unified allele frequency cutoff of point zero zero one, we restrict one hundred percent of the analysis to protein-altering coding variants: predicted loss-of-function, missense, and inframe indels. Synonymous variants are excluded, and we explicitly filter out the immunoglobulin lambda-like locus on chromosome twenty-two due to B-cell somatic hypermutation and paralogous sequence misalignment.",
-            "Next, within every gene, we construct the genotype correlation graph at absolute r above point zero five, rank coding variants by descending minor allele count, retain each independent anchor variant, and prune its correlated neighbors."
+            "So why not just fit that meta-regression with standard frequentist inverse-variance weighting? Because rare-variant exomes break frequentist meta-regression in three fundamental ways. First, ultra-rare singletons have zero case or control counts, so frequentist pipelines rely on Firth or half-count pseudocounts; under heavy case-control imbalance, tiny per-singleton biases fail to cancel and grow with the square root of gene length. Second, when a gene has zero or only a few truncating carriers, unconstrained frequentist maximum-likelihood slopes can diverge, while testing seven combinations of moderators forces conservative multiple-testing penalties. Third, asymptotic null tests ignore real exome-wide background variance and correlated haplotypes.",
+            "Bayesian methodology solves all three structural flaws in one coherent framework. Ultra-rare allele counts enter an exact, pseudocount-free Beta-Binomial likelihood where singletons reduce identically to Bernoulli trials. Gaussian priors regularize every slope so sparse variant classes never diverge, while Empirical Bayes learns the true exome-wide null intercept dispersion directly from the data.",
+            "Instead of picking one fragile frequentist model or paying a harsh Bonferroni tax, Bayesian model averaging integrates smoothly across every moderator subset—delivering calibrated evidence and clean driver attribution."
         ]),
         (3, [
-            "Every independent coding variant i in gene g shares a single four-axis linear predictor, theta i, decomposing risk into a baseline gene intercept alpha g, plus three functional slopes: the slope of loss-of-function, the slope of AlphaMissense pathogenicity, and the slope of evolutionary constraint.",
-            "First, for variants with single-variant meta-analysis estimates already adjusted for age, sex, and ancestry principal components, we model beta-hat directly with an exact Gaussian likelihood centered at the cohort inverse-variance mean.",
-            "Second, for ultra-rare count-only variants, we model allele counts directly with a pseudocount-free Beta-Binomial likelihood. Singletons reduce identically to exact Bernoulli trials, cohort concentration phi captures multi-carrier overdispersion, and discrete sample-size strata calibrate sub-study exposure."
+            "Here is the complete framework operating at a unified allele frequency cutoff of point zero zero one across both inflammatory bowel disease and epilepsy. We restrict one hundred percent of variants to protein-altering coding consequences—loss-of-function, missense, and inframe indels—exclude synonymous sites, filter out the immunoglobulin lambda-like locus on chromosome twenty-two for B-cell somatic hypermutation and paralogous misalignment, and greedily prune correlated coding variants above absolute r equals point zero five within each gene.",
+            "Independent variants then partition disjointly into two exact likelihood equations sharing the same four-axis predictor. Equation one models variants with converged single-variant meta-analysis estimates—preserving full adjustments for age, sex, and ancestry principal components—using a centered Gaussian likelihood with a robust dispersion floor.",
+            "Equation two models ultra-rare count-only variants directly with a pseudocount-free Beta-Binomial likelihood calibrated across discrete sample-size exposure strata. Singletons have zero Firth bias, while a cohort concentration parameter phi absorbs subtle multi-carrier overdispersion."
         ]),
         (4, [
-            "To weigh evidence for each gene, we compute exact Laplace marginal likelihoods across all seven nested functional moderator subsets and three prior effect-size scales, while estimating the null between-gene intercept dispersion tau-zero by Empirical Bayes across the exome.",
-            "Averaging equally across baseline-only, slope-only, and full models yields our combined omnibus Bayes factor—and decomposing each discovery across four atomic Bayes factors tells us explicitly whether each association is driven by the baseline intercept, the slope of loss-of-function, the slope of AlphaMissense, or the slope of evolutionary constraint."
+            "To turn this two-equation likelihood into gene-level evidence, we compute exact Laplace marginal likelihoods. Because Gaussian priors make the composite log-posterior strictly concave, damped Newton-Raphson finds the unique maximum a posteriori estimate and its local curvature matrix, automatically applying Occam's razor to penalize unsupported slopes.",
+            "We evaluate all seven nested subsets of loss-of-function, AlphaMissense, and constraint across three prior effect-size scales, comparing each model against an Empirical-Bayes background null whose intercept dispersion tau-zero is estimated across the central ninety-nine percent of the exome.",
+            "Averaging equally across baseline-only, slope-only, and full models yields our combined omnibus Bayes factor—and decomposing each discovery into four atomic Bayes factors tells us explicitly whether the signal is driven by the baseline intercept, the slope of loss-of-function, the slope of AlphaMissense, or the slope of evolutionary constraint."
         ]),
         (5, [
-            "Now watch what happens across the entire exome when we transition from original minus log base ten p-values on the horizontal axis to our combined log base ten Bayes factor on the vertical axis.",
-            f"Every single giant gene with fifteen hundred or more coding variants, including Titin and giant mucin proteins, drops straight into the null zone, with Titin at {ttn_uc_bf:+.2f} in ulcerative colitis, {ttn_ibd_bf:+.2f} in inflammatory bowel disease, and {ttn_epi_bf:+.2f} in epilepsy: zero giant genes survive across any cohort.",
-            "Meanwhile, true germline drivers stand out clearly above the threshold across both inflammatory bowel disease and the epilepsies."
+            "Now compare frequentist meta-regression on the horizontal axis directly against our Bayesian Beta-Binomial meta-regression on the vertical axis across real Crohn's disease and epilepsy exomes.",
+            "Watch what happens as we morph from frequentist minus log-ten p-values into Bayesian log-ten joint Bayes factors. Hundreds of frequentist false positives—including every single giant coding gene across all seven cohorts—collapse straight into the null zone.",
+            "Meanwhile, one hundred and sixteen calibrated gene-cohort discoveries emerge cleanly above the threshold, color-coded right here by whether they are driven by baseline intercept, loss-of-function slope, AlphaMissense slope, or constraint slope."
         ]),
         (6, [
-            "Across inflammatory bowel disease at log base ten Bayes factor two or higher, our four-axis decomposition uncovers mucosal susceptibility genes missed by the Broad inflammatory bowel disease portal and pinpoints which parameter drives every single signal.",
+            "Diving into the inflammatory bowel disease findings at log base ten Bayes factor two or higher, our four-axis decomposition uncovers mucosal susceptibility genes missed by the Broad inflammatory bowel disease portal and pinpoints which parameter drives every single signal.",
             "On the left, one-third of clean germline discoveries are driven by functional slopes that overcome benign missense dilution. Both the granulocyte-macrophage colony-stimulating receptor beta-chain in Crohn's disease and a cofilin actin tight-junction kinase in ulcerative colitis are driven purely by the slope of loss-of-function, while a RING-finger E-three ubiquitin ligase that regulates innate viral and inflammasome signaling is powered jointly by the slope of AlphaMissense and the slope of loss-of-function.",
             "On the right, two-thirds of clean inflammatory bowel disease hits are driven primarily by the baseline intercept pooling our two likelihood equations: the linear ubiquitin catalytic subunit downstream of intracellular bacterial sensing in Crohn's disease, a clathrin Notch adaptor guiding colonic goblet-cell mucus fate in ulcerative colitis, and the master anti-inflammatory cytokine interleukin-ten itself."
         ]),

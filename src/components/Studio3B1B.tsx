@@ -564,15 +564,15 @@ export const Studio3B1B: React.FC<Studio3B1BProps> = ({
               {[
                 {
                   id: 1 as const,
-                  label: '1. Giant-Gene Paradox',
-                  sub: '√n Firth drift & LD',
+                  label: '1. Frequentist vs. Bayesian',
+                  sub: 'Pseudocounts, priors & BMA',
                   icon: AlertTriangle,
                   accent: 'text-rose-400 border-rose-400',
                 },
                 {
                   id: 2 as const,
-                  label: '2. Greedy LD Pruning',
-                  sub: '|r| ≤ 0.05 & IGLL5 filter',
+                  label: '2. QC & LD Pruning',
+                  sub: 'AF ≤ 0.001, |r| ≤ 0.05 & IGLL5',
                   icon: GitBranch,
                   accent: 'text-sky-400 border-sky-400',
                 },
@@ -586,7 +586,7 @@ export const Studio3B1B: React.FC<Studio3B1BProps> = ({
                 {
                   id: 4 as const,
                   label: '4. Calibration Morph',
-                  sub: 'All 7 real exome cohorts',
+                  sub: 'Frequentist vs. Bayesian (7 cohorts)',
                   icon: Activity,
                   accent: 'text-emerald-400 border-emerald-400',
                 },
@@ -615,38 +615,53 @@ export const Studio3B1B: React.FC<Studio3B1BProps> = ({
             </div>
 
             <div className="p-5 sm:p-7">
-              {/* ---------- STAGE 1: GIANT-GENE PARADOX ---------- */}
+              {/* ---------- STAGE 1: FREQUENTIST vs BAYESIAN META-REGRESSION ---------- */}
               {stage === 1 && (
                 <div className="grid gap-6 lg:grid-cols-12">
-                  <div className="space-y-5 lg:col-span-5">
+                  <div className="space-y-4 lg:col-span-5">
                     <div>
                       <span className="font-mono text-xs font-semibold uppercase tracking-wider text-rose-400">
-                        Why Giant Genes Explode in Standard Tests
+                        Why Bayesian Meta-Regression Outperforms Frequentist IVW / Firth
                       </span>
                       <h3 className="mt-1 text-xl font-bold text-white">
-                        Unbalanced Singleton Drift Scales as <MathTex tex="\sqrt{n_g}" />
+                        Three Structural Advantages of Bayesian Evidence
                       </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                        When <MathTex tex="N_{\mathrm{case}} \ll N_{\mathrm{ctrl}}" /> (e.g. 1:5 to 1:12),
-                        Firth or Jeffreys (+0.5) penalization induces a tiny per-singleton bias{' '}
-                        <MathTex tex="\mathbb{E}[\epsilon_i]" />. Across 8,105 coding sites in{' '}
-                        <code className="text-rose-300">TTN</code>, that tiny bias compounds with{' '}
-                        <MathTex tex="\sqrt{n_g}" /> and unpruned within-gene LD.
+                      <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+                        Rare-variant meta-regression must combine ultra-rare singletons, sparse truncating
+                        classes, and 7 nested functional slope subsets under heavy case-control imbalance.
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-                      <MathTex
-                        display
-                        tex="Z_g = \frac{\sum_{i=1}^{n_g} w_i \hat{\beta}_i}{\sqrt{\sum_{i=1}^{n_g} w_i}} \;\asymp\; \sqrt{n_g}\,\bar{w}^{1/2}\,\mathbb{E}[\epsilon_i] + \mathcal{N}(0, 1)"
-                      />
+                    <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/75 p-3.5 text-xs">
+                      <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-2.5">
+                        <div className="font-bold text-emerald-300">1. Exact Bernoulli Singletons (No Firth Drift)</div>
+                        <div className="mt-0.5 text-slate-400">
+                          Frequentist Firth/Jeffreys (+0.5) pseudocounts inject directional bias scaling as{' '}
+                          <MathTex tex="\sqrt{n_g}" />; Beta-Binomial reduces identically to exact Bernoulli for{' '}
+                          <MathTex tex="m_i=1" />.
+                        </div>
+                      </div>
+                      <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-2.5">
+                        <div className="font-bold text-sky-300">2. Prior Shrinkage &amp; Laplace BMA (M1–M7)</div>
+                        <div className="mt-0.5 text-slate-400">
+                          Gaussian priors prevent diverging MLEs in 0–3 pLoF genes while Laplace integration
+                          applies Occam&apos;s razor across all 7 slope subsets without conservative Bonferroni penalties.
+                        </div>
+                      </div>
+                      <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-2.5">
+                        <div className="font-bold text-amber-300">3. Empirical-Bayes Null &amp; Overdispersion</div>
+                        <div className="mt-0.5 text-slate-400">
+                          Learns exome-wide null intercept variance <MathTex tex="\hat{\tau}_0^2" /> and
+                          multi-carrier concentration <MathTex tex="\hat{\phi}_c" /> directly from the data.
+                        </div>
+                      </div>
                     </div>
 
                     {/* Interactive Sliders */}
-                    <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+                    <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
                       <div>
                         <div className="flex justify-between text-xs font-semibold">
-                          <span className="text-slate-300">Gene Coding Variants (n_g)</span>
+                          <span className="text-slate-300">Gene Mutational Target Size (n_g)</span>
                           <span className="font-mono text-amber-300">{simN.toLocaleString()} sites</span>
                         </div>
                         <input
@@ -656,12 +671,12 @@ export const Studio3B1B: React.FC<Studio3B1BProps> = ({
                           step={50}
                           value={simN}
                           onChange={(e) => setSimN(Number(e.target.value))}
-                          className="mt-1.5 w-full accent-amber-400"
+                          className="mt-1 w-full accent-amber-400"
                         />
                       </div>
                       <div>
                         <div className="flex justify-between text-xs font-semibold">
-                          <span className="text-slate-300">Per-Singleton Firth Bias E[ε]</span>
+                          <span className="text-slate-300">Frequentist Singleton Pseudocount Bias E[ε]</span>
                           <span className="font-mono text-rose-300">{simBias.toFixed(3)}</span>
                         </div>
                         <input
@@ -671,7 +686,7 @@ export const Studio3B1B: React.FC<Studio3B1BProps> = ({
                           step={0.001}
                           value={simBias}
                           onChange={(e) => setSimBias(Number(e.target.value))}
-                          className="mt-1.5 w-full accent-rose-400"
+                          className="mt-1 w-full accent-rose-400"
                         />
                       </div>
                       <div>
@@ -686,7 +701,7 @@ export const Studio3B1B: React.FC<Studio3B1BProps> = ({
                           step={0.02}
                           value={simLd}
                           onChange={(e) => setSimLd(Number(e.target.value))}
-                          className="mt-1.5 w-full accent-purple-400"
+                          className="mt-1 w-full accent-purple-400"
                         />
                       </div>
                     </div>
