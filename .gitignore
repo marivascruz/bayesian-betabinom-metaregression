@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+*.aux
+*.log
+*.out
+*.tmp
+*.rgb
+_preview/
+_vid_preview/

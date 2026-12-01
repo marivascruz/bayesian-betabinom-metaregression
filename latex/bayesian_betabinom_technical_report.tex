@@ -1,0 +1,307 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{microtype}
+\usepackage[margin=0.75in,top=0.84in,bottom=0.84in,headheight=16pt]{geometry}
+\usepackage{amsmath,mathtools,bm}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage[font=small,labelfont={bf,sf},labelsep=period]{caption}
+\usepackage[colorlinks=true,linkcolor=accentblue,citecolor=accentblue,urlcolor=accentblue]{hyperref}
+
+\definecolor{accentnavy}{HTML}{0F2942}
+\definecolor{accentblue}{HTML}{0369A1}
+\definecolor{rulecol}{HTML}{CBD5E1}
+\definecolor{mutedgray}{HTML}{475569}
+\definecolor{colInt}{HTML}{0284C7}
+\definecolor{colLof}{HTML}{DC2626}
+\definecolor{colAm}{HTML}{D97706}
+\definecolor{colCon}{HTML}{7C3AED}
+
+\titleformat{\section}
+  {\large\sffamily\bfseries\color{accentnavy}}
+  {\thesection.}{0.55em}{}[\vspace{2pt}\titlerule]
+\titleformat{\subsection}
+  {\normalsize\sffamily\bfseries\color{accentnavy}}
+  {\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{mutedgray}Technical Report: Covariate-Informed Bayesian Beta-Binomial Meta-Regression}
+\fancyhead[R]{\footnotesize\sffamily\color{mutedgray}IBD \& Epilepsy Rare Coding Variant Discovery ($\mathrm{AF} \le 10^{-3}$)}
+\fancyfoot[C]{\footnotesize\sffamily\color{mutedgray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulecol}\leaders\hrule height \headrulewidth\hfill}}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\setlength{\parskip}{3.2pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% --- TITLE HEADER ---
+\thispagestyle{plain}
+\begin{center}
+  {\footnotesize\sffamily\bfseries\color{accentblue} STATISTICAL GENETICS \& EXOME META-REGRESSION TECHNICAL REPORT}\\[5pt]
+  {\LARGE\sffamily\bfseries\color{accentnavy} Covariate-Informed Two-Equation Bayesian Beta-Binomial Meta-Regression for Rare Coding Variant Discovery}\\[6pt]
+  {\normalsize\color{mutedgray} Unified $\mathrm{AF} \le 0.001$ Germline Quality Control, Greedy Within-Gene LD Pruning, Exact Laplace Marginal Likelihoods,\\Four-Axis Meta-Regression Driver Attribution, and Stratified Pathway Convergence}\\[6pt]
+  \textcolor{rulecol}{\rule{\textwidth}{0.8pt}}
+\end{center}
+
+\vspace{2pt}
+\noindent\textbf{\sffamily\color{accentnavy}Abstract.}
+In large-scale case-control exome sequencing studies with unbalanced sampling ratios ($N_{\mathrm{case}} \ll N_{\mathrm{ctrl}}$), standard inverse-variance and Firth-penalized rare-variant meta-regressions suffer from two compounding sources of false positives in large coding genes ($n_g \ge 1{,}500$ variants, such as \texttt{TTN} and \texttt{MUC16}): (i) directional singleton pseudocount drift accumulating at rate $\mathcal{O}(\sqrt{n_g}\,\mathbb{E}[\epsilon_i])$, and (ii) unmodeled within-gene linkage disequilibrium ($|r_{ij}| > 0.05$) across co-segregating coding haplotypes. Here we present a concise \textbf{Two-Equation Covariate-Informed Bayesian Beta-Binomial Meta-Regression} operating at a unified rare allele frequency threshold ($\mathrm{AF} \le 0.001$) on strictly protein-altering germline coding variants (\texttt{pLoF}, \texttt{missense}, and \texttt{inframe} indels) pruned greedily at $|r_{ij}| \le 0.05$, with explicit exclusion of the somatic-hypermutation/paralog locus \texttt{IGLL5}. Variants with converged single-variant meta-analysis estimates adjusted for age, sex, ancestry principal components (PCs), and study strata enter a centered Gaussian likelihood (Equation~1), while ultra-rare fallback variants enter a pseudocount-free Beta-Binomial count likelihood calibrated across discrete sample-size exposure strata (Equation~2). Exact Laplace marginal likelihoods across seven nested moderator subsets yield both a combined omnibus Bayes factor ($\log_{10}\mathrm{BF}_{\mathrm{joint}}$) and an explicit \textbf{four-axis driver attribution} quantifying whether each association is driven by the \textcolor{colInt}{\textbf{baseline intercept}} ($\alpha_g$), the \textcolor{colLof}{\textbf{slope of pLoF}} ($\beta_{\mathrm{LoF}}$), the \textcolor{colAm}{\textbf{slope of AlphaMissense}} ($\beta_{\mathrm{AM}}$), or the \textcolor{colCon}{\textbf{slope of evolutionary constraint}} ($\beta_{\mathrm{con}}$). Across all seven inflammatory bowel disease (\texttt{IBD}, \texttt{CD}, \texttt{UC}) and epilepsy (\texttt{EPI}, \texttt{DEE}, \texttt{GGE}, \texttt{NAFE}) cohorts at $\mathrm{AF} \le 0.001$, \textbf{zero giant genes ($n_g \ge 1{,}500$)} reach $\log_{10}(\mathrm{BF}_{\mathrm{joint}}) \ge 2$, while 116 gene-cohort discoveries uncover clinically actionable disease genes missed by \nolinkurl{ibdseq.broadinstitute.org} and \nolinkurl{epi25.broadinstitute.org} and sharpen pathway enrichments monotonically across $\log_{10}(\mathrm{BF}_{\mathrm{joint}}) \ge 2, 3, 4$.
+
+\vspace{3pt}
+\textcolor{rulecol}{\rule{\textwidth}{0.6pt}}
+
+% =========================================================================
+\section{Motivation and Statistical Problem Statement}
+
+Consider a multi-cohort exome sequencing meta-analysis comparing $N_{\mathrm{case}}$ affected individuals against $N_{\mathrm{ctrl}}$ controls under substantial case-control imbalance (typically $N_{\mathrm{case}} : N_{\mathrm{ctrl}} \approx 1:4$ to $1:12$). When testing gene $g$ containing $n_g$ rare coding variants, conventional summary-statistic meta-regressions exhibit severe false-positive inflation in high-mutational-target genes ($n_g \ge 1{,}500$) through two distinct mechanisms:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Unbalanced Singleton Pseudocount Drift.} Under case-control asymmetry, small-sample Jeffreys or Firth ($+0.5$) penalization on ultra-rare singletons and zero-cell counts induces a small non-zero null expectation $\mathbb{E}[\epsilon_i] \neq 0$ in per-variant log-odds estimates $\hat{\beta}_i$. In an inverse-variance weighted gene statistic,
+  \begin{equation}
+    Z_g = \frac{\sum_{i=1}^{n_g} w_i \hat{\beta}_i}{\sqrt{\sum_{i=1}^{n_g} w_i}} \;\asymp\; \sqrt{n_g}\,\bar{w}^{1/2}\,\mathbb{E}[\epsilon_i] + \mathcal{N}(0, 1),
+  \end{equation}
+  even a minuscule per-variant bias ($\sim 10^{-2}$) scales with $\sqrt{n_g}$, driving giant genes ($n_g \approx 4{,}000\text{--}9{,}000$, e.g.\ \texttt{TTN}, \texttt{MUC16}, \texttt{OBSCN}, \texttt{SYNE1}) to $-\log_{10}(p) = 14\text{--}45$ across unrelated diseases.
+  \item \textbf{Within-Gene Linkage Disequilibrium (LD).} Rare coding variants lying on shared ancestral or population-specific haplotypes satisfy $|r_{ij}| > 0.05$, inflating the true variance of the gene score sum by off-diagonal covariance:
+  \begin{equation}
+    \mathrm{Var}\!\left(\sum_{i=1}^{n_g} S_i\right) = \sum_{i=1}^{n_g} \mathrm{Var}(S_i) + 2\sum_{1 \le i < j \le n_g} \mathrm{Cov}(S_i, S_j).
+  \end{equation}
+  Treating correlated coding variants as independent double-counts shared haplotypes and understates null dispersion.
+\end{enumerate}
+
+To eliminate both artifacts while retaining covariate-adjusted single-variant effect estimates wherever available, we combine stringent germline coding QC and greedy $|r| \le 0.05$ pruning with a unified two-equation Bayesian meta-regression.
+
+% =========================================================================
+\section{Germline Coding Quality Control, Greedy LD Pruning, and \texttt{IGLL5} Exclusion}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2.2pt,topsep=2pt]
+  \item \textbf{Unified $\mathrm{AF} \le 0.001$ Germline Coding Universe.} All primary analyses across both IBD (\texttt{CD}, \texttt{UC}, \texttt{IBD}) and Epilepsy (\texttt{EPI}, \texttt{DEE}, \texttt{GGE}, \texttt{NAFE}) are conducted at the unified rare allele frequency cutoff $\mathrm{AF} \le 0.001$ ($\le 10^{-3}$) and restricted 100\% to germline protein-altering coding consequences passing cohort variant QC: predicted loss-of-function (\texttt{pLoF}: stop-gained, frameshift, essential splice donor/acceptor), \texttt{missense}, and \texttt{inframe} indels. Synonymous and non-coding splice-region variants are excluded prior to calibration and model fitting.
+  \item \textbf{Greedy MAC-Ordered Within-Gene LD Pruning ($|r| > 0.05$).} Unphased genotype correlation matrices across chromosomes \texttt{chr1--chrX} are streamed ephemerally per chromosome (retaining \texttt{0 B} of LD matrices on local disk). Within each gene, coding variants are ranked by descending total minor allele count ($m_i = y_i + c_i$); each retained anchor variant prunes all remaining coding variants in the gene satisfying $|r_{ij}| > 0.05$.
+  \item \textbf{Somatic Hypermutation and Paralog Misalignment Filter (\texttt{IGLL5}).} We explicitly exclude \texttt{IGLL5} (\texttt{chr22q11.22}) and archive all excluded cohort rows for auditability. \texttt{IGLL5} resides inside the immunoglobulin $\lambda$ light-chain (\texttt{IGL}) locus, shares $>99\%$ sequence identity across exons 2--3 with its paralog \texttt{IGLL1}, and is a canonical off-target substrate of activation-induced cytidine deaminase (AID) somatic hypermutation in peripheral blood and lymphoblastoid B cells. Prior to exclusion, \texttt{IGLL5} exhibited pure baseline count inflation with zero functional dose-response ($\log_{10}\mathrm{BF}_{\beta\text{-BMA}} \in [-0.06, +0.05]$, $n_{\mathrm{cov\_meta}} = 0$, $\log_{10}\mathrm{BF}_{\mathrm{intercept}} = 5.3\text{--}13.2$) across unrelated immune (\texttt{UC}, \texttt{CD}, \texttt{IBD}) and neurological (\texttt{EPI}, \texttt{GGE}, \texttt{NAFE}) cohorts---diagnostic of somatic B-cell hypermutation and short-read paralog cross-mapping rather than germline susceptibility.
+\end{enumerate}
+
+% =========================================================================
+\section{Two-Equation Statistical Formulation}
+
+For each gene $g$ with $n_g \ge 25$ LD-pruned coding variants, variant $i \in \{1,\dots,n_g\}$ carries three non-negative functional moderators:
+\begin{equation}
+  x_{\mathrm{pLoF},i} = \mathbb{I}(\mathrm{pLoF}_i), \qquad
+  x_{\mathrm{AM},i} = -\ln\!\left(1 - \tilde{p}_{\mathrm{AM},i}\right), \qquad
+  x_{\mathrm{con},i} = -\ln\!\left(1 - \tilde{p}_{\mathrm{con},i}\right),
+\end{equation}
+where $\tilde{p}_{\mathrm{AM},i}, \tilde{p}_{\mathrm{con},i} \in [0.01, 0.99]$ denote clipped AlphaMissense pathogenicity and evolutionary constraint (\texttt{prob\_0} / MPC-derived) probabilities, mapping benign variants near $0$ and highly deleterious variants ($p \to 0.99$) smoothly up to $4.61$. Every variant in gene $g$ shares a single linear log-odds predictor:
+\begin{equation}
+  \theta_i = \underbrace{\alpha_g}_{\text{Baseline intercept}} + \underbrace{\beta_{\mathrm{LoF}}\,x_{\mathrm{pLoF},i}}_{\text{Slope of pLoF}} + \underbrace{\beta_{\mathrm{AM}}\,x_{\mathrm{AM},i}}_{\text{Slope of AlphaMissense}} + \underbrace{\beta_{\mathrm{con}}\,x_{\mathrm{con},i}}_{\text{Slope of constraint}} = \alpha_g + \mathbf{x}_i^\top \bm{\beta}_g.
+\end{equation}
+Variants partition disjointly into two exact, non-overlapping likelihood contributions:
+
+\subsection{Equation 1: Centered Gaussian Likelihood for Covariate-Adjusted Variants (\texorpdfstring{$\mathcal{I}_{\mathrm{meta}}$}{I_meta})}
+For variants with converged single-variant meta-analysis estimates $(\hat{\beta}_{i,\mathrm{meta}}, \hat{v}_{i,\mathrm{meta}})$ adjusted for age, sex, ancestry PCs, and study strata (\texttt{used\_firth\_fallback == False}):
+\begin{equation}
+  \hat{\beta}_{i,\mathrm{meta}} - \mu_{0,\mathrm{meta}} \;\sim\; \mathcal{N}\!\left(\theta_i,\; \lambda_{\mathrm{meta}}\,\hat{v}_{i,\mathrm{meta}}\right),
+\end{equation}
+where $\lambda_{\mathrm{meta}} = \max\!\left(1,\; [1.4826\,\mathrm{MAD}(z_{\mathrm{meta}})]^2\right)$ is the cohort robust dispersion floor on $z_{i,\mathrm{meta}} = \hat{\beta}_{i,\mathrm{meta}} / \sqrt{\hat{v}_{i,\mathrm{meta}}}$, and $\mu_{0,\mathrm{meta}}$ is the inverse-variance weighted mean across bulk variants ($|z_{i,\mathrm{meta}} - \mathrm{med}(z_{\mathrm{meta}})| \le 5$), guaranteeing exact cohort-wide null score centering $\sum_{i \in \mathcal{I}_{\mathrm{meta}}} w_i(\hat{\beta}_{i,\mathrm{meta}} - \mu_{0,\mathrm{meta}}) = 0$.
+
+\subsection{Equation 2: Pseudocount-Free Beta-Binomial Likelihood for Ultra-Rare Counts (\texorpdfstring{$\mathcal{I}_{\mathrm{count}}$}{I_count})}
+For ultra-rare and singleton fallback variants (\texttt{used\_firth\_fallback == True}) with $y_i$ case alleles and $c_i$ control alleles ($m_i = y_i + c_i \ge 1$) out of $\mathrm{AN}_{1,i}$ case and $\mathrm{AN}_{0,i}$ control haplotypes:
+\begin{equation}
+  y_i \mid m_i \;\sim\; \mathrm{BetaBinomial}\!\left(m_i,\; \mu_i,\; \phi_c\right), \qquad
+  \mu_i = \mathrm{logit}^{-1}\!\left(\eta_{0,s(i)} + \theta_i\right), \qquad
+  \eta_{0,s(i)} = \ln\!\left(\frac{\mathrm{AN}_{1,i}}{\mathrm{AN}_{0,i}}\right) + d_0 + d_{\mathrm{strat}(i)}.
+\end{equation}
+Equation~2 satisfies three critical calibration properties:
+\begin{itemize}[leftmargin=1.6em,itemsep=1.8pt,topsep=2pt]
+  \item \textbf{Exact Singleton Bernoulli Reduction ($m_i = 1$):} Because $\frac{\Gamma(y+\phi\mu)\Gamma(c+\phi(1-\mu))\Gamma(\phi)}{\Gamma(\phi\mu)\Gamma(\phi(1-\mu))\Gamma(1+\phi)} \equiv \mu^y(1-\mu)^c$ whenever $y + c = 1$, singletons reduce identically to exact pseudocount-free Bernoulli trials independent of $\phi_c$, eliminating Firth/Jeffreys singleton drift.
+  \item \textbf{Discrete Sample-Size Stratum Calibration:} Global offset $d_0$ is estimated via Newton--Raphson under $\theta_i = 0$, and multi-biobank consortium strata $s(i) = (\mathrm{round}(10\ln\mathrm{AN}_{1,i}),\, \mathrm{round}(10\ln\mathrm{AN}_{0,i}))$ receive Empirical-Bayes ridge shifts $d_{\mathrm{strat}} \sim \mathcal{N}(0, \kappa^{-1})$ ($\kappa = 25$), followed by one-step information-weighted bulk score centering.
+  \item \textbf{Multi-Carrier Overdispersion ($\phi_c$):} Cohort concentration $\phi_c$ (intra-variant correlation $\rho_c = (\phi_c + 1)^{-1}$) is estimated by marginal Beta-Binomial MLE across $m_i \ge 2$ fallback variants, absorbing subtle sub-cohort allele clustering without penalizing singletons.
+\end{itemize}
+
+% =========================================================================
+\section{Laplace Marginal Likelihoods, Combined \texorpdfstring{$\mathrm{BF}_{\mathrm{joint}}$}{BF_joint}, and Four-Axis Driver Attribution}
+
+Let $\mathcal{L}_g(\alpha_g, \bm{\beta}_g) = \sum_{i \in g \cap \mathcal{I}_{\mathrm{meta}}} \ell_{i,\mathrm{gauss}}(\theta_i) + \sum_{i \in g \cap \mathcal{I}_{\mathrm{count}}} \ell_{i,\mathrm{bb}}(\theta_i)$ denote the composite gene log-likelihood.
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Empirical-Bayes Null Intercept Dispersion ($\mathcal{M}_{00}$).} Under the background exome null $\mathcal{M}_{00}: \alpha_g \sim \mathcal{N}(0, \tau_0^2), \bm{\beta}_g = \mathbf{0}$, $\hat{\tau}_0 \ge 0.025$ is estimated by marginal Gaussian MLE $\hat{\alpha}_g^2 \sim (I_{g,0}^{-1} + \tau_0^2)\chi_1^2$ across the central 99\% of tested genes.
+  \item \textbf{Nested Moderator Subsets and Prior Scale Mixture.} We evaluate all seven non-empty subsets $m \in \{M_1,\dots,M_7\}$ of $\{\mathrm{pLoF}, \mathrm{AM}, \mathrm{con}\}$ across prior standard deviation scales $\sigma \in \{0.25, 0.50, 1.00\}$, assigning independent $\mathcal{N}(0, \sigma^2)$ priors to active slopes and $\mathcal{N}(0, \sigma_\alpha^2)$ ($\sigma_\alpha \in \{0.25, 0.50, 1.00\}$) to active baseline intercepts. Because $\mathcal{L}_g - \tfrac{1}{2}\bm{\vartheta}^\top \bm{\Sigma}_0^{-1}\bm{\vartheta}$ is strictly concave, damped Newton--Raphson converges rapidly to the unique global MAP $\hat{\bm{\vartheta}}$ with negative Hessian $\mathbf{H} = -\nabla^2 \mathcal{L}_g(\hat{\bm{\vartheta}}) + \bm{\Sigma}_0^{-1}$, yielding the Laplace log-marginal likelihood:
+  \begin{equation}
+    \ln p(\mathbf{D}_g \mid m, \sigma) = \mathcal{L}_g(\hat{\bm{\vartheta}}) - \tfrac{1}{2}\hat{\bm{\vartheta}}^\top \bm{\Sigma}_0^{-1}\hat{\bm{\vartheta}} - \tfrac{1}{2}\ln\det(\bm{\Sigma}_0 \mathbf{H}).
+  \end{equation}
+  \item \textbf{Combined Omnibus $\mathrm{BF}_{\mathrm{joint}}$.} Averaging equally across baseline-only ($\mathcal{M}_{10}$), slope-only ($\mathcal{M}_{01}: \alpha_g \sim \mathcal{N}(0,\hat{\tau}_0^2), \bm{\beta}_g \neq \mathbf{0}$), and full ($\mathcal{M}_{\mathrm{full}}$) alternatives relative to $\mathcal{M}_{00}$ yields:
+  \begin{equation}
+    \mathrm{BF}_{\mathrm{joint}} = \frac{1}{3}\,\mathrm{BF}_{\mathrm{intercept}} + \frac{1}{3}\,\mathrm{BF}_{\beta\text{-only}} + \frac{1}{3}\,\mathrm{BF}_{\mathrm{full}}.
+  \end{equation}
+\end{enumerate}
+
+\subsection{Explicit Four-Axis Meta-Regression Driver Attribution}
+To identify \emph{what specifically drives each gene association} inside the meta-regression, we decompose every discovery across the four atomic single-axis Bayes factors and their signed MAP estimates:
+\begin{equation}
+  \mathbf{b}_g = \Big(\;\underbrace{\log_{10}\mathrm{BF}_{\alpha}}_{\text{Baseline Intercept }(\hat{\alpha}_g)},\;\;
+  \underbrace{\log_{10}\mathrm{BF}_{M_1}}_{\text{Slope of pLoF }(\hat{\beta}_{\mathrm{LoF}})},\;\;
+  \underbrace{\log_{10}\mathrm{BF}_{M_2}}_{\text{Slope of AlphaMissense }(\hat{\beta}_{\mathrm{AM}})},\;\;
+  \underbrace{\log_{10}\mathrm{BF}_{M_3}}_{\text{Slope of Constraint }(\hat{\beta}_{\mathrm{con}})}\;\Big),
+\end{equation}
+where $\mathrm{BF}_{M_1}$, $\mathrm{BF}_{M_2}$, and $\mathrm{BF}_{M_3}$ are exact marginal Bayes factors comparing each single-slope model against the intercept-only model $\mathcal{M}_{10}$. The \textbf{primary driver} is assigned as $\arg\max_{k \in \{\alpha, M_1, M_2, M_3\}} b_{g,k}$; any additional axis achieving $b_{g,k} \ge 1.0$ (at least $10{:}1$ marginal support) or lifting a joint multi-slope model ($M_4\text{--}M_7$) by $\ge +0.50$ over the best single slope is flagged as a \textbf{co-driver} (multi-axis synergy). The sign of the primary MAP parameter ($\hat{\alpha}_g$ or $\hat{\beta}_k$) distinguishes germline risk ($>0$) from control-enriched somatic clonal hematopoiesis ($<0$).
+
+% =========================================================================
+\section{Empirical Calibration, Four-Axis Driver Landscape, and Pathway Convergence (\texorpdfstring{$\mathrm{AF} \le 10^{-3}$}{AF <= 0.001})}
+
+\subsection{Unified Cohort Calibration and Elimination of Giant-Gene False Positives}
+
+Table~\ref{tab:calib} summarizes empirical calibration parameters across all seven IBD and Epi25 cohorts at unified $\mathrm{AF} \le 10^{-3}$ ($\le 0.001$), where every cohort incorporates both Equation~1 covariate-adjusted meta-analysis estimates and Equation~2 Beta-Binomial fallback counts. Across all seven cohorts, \textbf{zero giant coding genes ($n_g \ge 1{,}500$)} reach $\log_{10}(\mathrm{BF}_{\mathrm{joint}}) \ge 2$ (Figure~\ref{fig:bfjoint}); for example, Titin (\texttt{TTN}) collapses from original $-\log_{10}(p) = 9.6\text{--}45.0$ to $\log_{10}(\mathrm{BF}_{\mathrm{joint}}) = -1.23$ (\texttt{UC}), $-1.21$ (\texttt{IBD}), $-1.08$ (\texttt{CD}), $+0.54$ (\texttt{EPI}), $-0.09$ (\texttt{DEE}), $-0.35$ (\texttt{GGE}), and $-1.02$ (\texttt{NAFE}).
+
+\begin{table}[H]
+\centering
+\caption{Empirical cohort calibration parameters and giant-gene ($n_g \ge 1{,}500$) false-positive elimination at unified $\mathrm{AF} \le 10^{-3}$.}
+\label{tab:calib}
+\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{llrrccccc}
+\toprule
+\textbf{Dataset} & \textbf{Cohort} & \textbf{AF Cutoff} & \textbf{Pruned Coding} & \textbf{Cov-Meta ($|\mathcal{I}_{\mathrm{meta}}|$)} & $\hat{\lambda}_{\mathrm{meta}}$ & $\hat{\phi}_c$ & $\hat{\rho}_c$ & \textbf{Giants Orig $\to$ BF $\ge 2$} \\
+\midrule
+IBD   & \texttt{CD}   & $\le 10^{-3}$ & 2,934,552 & 636,738 & 1.000 & 34.08  & 0.0285 & $7 \to \mathbf{0}$ \\
+IBD   & \texttt{IBD}  & $\le 10^{-3}$ & 3,206,603 & 655,582 & 1.000 & 33.05  & 0.0294 & $20 \to \mathbf{0}$ \\
+IBD   & \texttt{UC}   & $\le 10^{-3}$ & 2,815,843 & 630,232 & 1.000 & 67.86  & 0.0145 & $12 \to \mathbf{0}$ \\
+Epi25 & \texttt{EPI}  & $\le 10^{-3}$ & 3,099,899 & 321     & 1.144 & 19.93  & 0.0478 & $10 \to \mathbf{0}$ \\
+Epi25 & \texttt{DEE}  & $\le 10^{-3}$ & 2,340,634 & 2,075   & 1.075 & 20.17  & 0.0473 & $11 \to \mathbf{0}$ \\
+Epi25 & \texttt{GGE}  & $\le 10^{-3}$ & 2,477,263 & 1,902   & 1.000 & 110.25 & 0.0090 & $8 \to \mathbf{0}$ \\
+Epi25 & \texttt{NAFE} & $\le 10^{-3}$ & 2,634,001 & 1,579   & 1.118 & 14.77  & 0.0634 & $3 \to \mathbf{0}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/combined_BF_joint_af001.png}
+  \caption{Exome-wide calibration comparing original pre-synonymous $-\log_{10}(p)$ against combined omnibus $\log_{10}(\mathrm{BF}_{\mathrm{joint}})$ across all seven IBD and epilepsy cohorts at unified $\mathrm{AF} \le 10^{-3}$. Red diamonds denote giant genes ($n_g \ge 1{,}500$), with \texttt{TTN} starred; green points mark discoveries at $\log_{10}(\mathrm{BF}_{\mathrm{joint}}) \ge 2$ ($\mathrm{BF}_{\mathrm{joint}} \ge 100$). Zero giant genes survive in any cohort.}
+  \label{fig:bfjoint}
+\end{figure}
+
+% =========================================================================
+\subsection{Four-Axis Meta-Regression Drivers and New Discoveries Beyond \texttt{ibdseq} and \texttt{epi25}}
+
+Applying our four-axis decomposition across all 116 gene-cohort discoveries ($\log_{10}\mathrm{BF}_{\mathrm{joint}} \ge 2.0$, $\mathrm{AF} \le 10^{-3}$) reveals a striking architectural contrast between inflammatory bowel disease and the epilepsies (Table~\ref{tab:driver_summary}, Figure~\ref{fig:novel}, Table~\ref{tab:novel}):
+
+\begin{table}[H]
+\centering
+\caption{Distribution of primary meta-regression drivers across all 116 discoveries ($\log_{10}\mathrm{BF}_{\mathrm{joint}} \ge 2$, $\mathrm{AF} \le 10^{-3}$).}
+\label{tab:driver_summary}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Discovery Subset} & \textbf{Disease Family} & \textbf{Total} & \textcolor{colInt}{\textbf{Baseline Intercept}} & \textcolor{colLof}{\textbf{Slope of pLoF}} & \textcolor{colAm}{\textbf{Slope of AM}} & \textcolor{colCon}{\textbf{Slope of Constraint}} \\
+\midrule
+\multirow{2}{*}{All $\log_{10}\mathrm{BF}_{\mathrm{joint}} \ge 2.0$} & IBD (\texttt{IBD, CD, UC}) & 50 & \textbf{27} (54.0\%) & 12 (24.0\%) & 9 (18.0\%) & 2 (4.0\%) \\
+ & Epi25 (\texttt{EPI, DEE, GGE, NAFE}) & 66 & \textbf{23} (34.8\%) & 15 (22.7\%) & 21 (31.8\%) & 7 (10.6\%) \\
+\midrule
+\multirow{2}{*}{Clean Positive Germline Risk$^\dagger$} & IBD (\texttt{IBD, CD, UC}) & 33 & \textbf{22} (66.7\%) & 4 (12.1\%) & 7 (21.2\%) & 0 (0.0\%) \\
+ & Epi25 (\texttt{EPI, DEE, GGE, NAFE}) & 49 & 15 (30.6\%) & 9 (18.4\%) & \textbf{21} (42.9\%) & 4 (8.2\%) \\
+\bottomrule
+\multicolumn{7}{l}{\scriptsize $^\dagger$Positive primary MAP estimate excluding somatic control-enriched CHIP (\texttt{DNMT3A, TET2, ASXL1, RUNX1, TAL1}) and the \texttt{SP4} low-complexity indel cluster.}
+\end{tabular}
+\end{table}
+
+\begin{itemize}[leftmargin=1.6em,itemsep=1.8pt,topsep=2pt]
+  \item \textbf{Baseline Intercept ($\alpha_g$) Dominance in IBD (66.7\% of positive germline hits):} Pooling Equation~1 covariate-adjusted estimates with Equation~2 $(\mathrm{AN}_{1,i},\mathrm{AN}_{0,i})$-stratified Beta-Binomial counts rescues mucosal susceptibility genes whose signal was split across masks and biobanks: \texttt{RBCK1} (\texttt{HOIL-1}, catalytic LUBAC subunit downstream of \texttt{NOD2--RIPK2}), \texttt{EPN2} (Notch endocytic adaptor governing goblet-cell differentiation), \texttt{IL10} (anti-inflammatory cytokine), and \texttt{GRIK5} (\texttt{GluK5} kainate receptor in \texttt{GGE}).
+  \item \textbf{Slope of AlphaMissense ($\beta_{\mathrm{AM}}$) and Slope of Constraint ($\beta_{\mathrm{con}}$) Dominance in Epilepsy (51.0\% primary; 69.4\% across all three slopes):} Essential neuronal ion channels and blood-brain barrier transporters are strongly depleted of adult truncating alleles ($0\text{--}2$ PTVs), causing PTV burden tests on \nolinkurl{epi25.broadinstitute.org} to fail. Continuous AlphaMissense slopes rescue \texttt{SLC2A1} ($\mathrm{BF}_{M_2}=+8.00$, $\mathrm{BF}_{M_3}=+2.77$), \texttt{CACNA1A} in \texttt{DEE} ($\mathrm{BF}_{M_2}=+4.94$), \texttt{KCNQ2} ($\mathrm{BF}_{M_2}=+3.99$, $\mathrm{BF}_{M_3}=+1.66$), \texttt{TBL1XR1} ($\mathrm{BF}_{M_2}=+3.82$), \texttt{KCNA2}, \texttt{SCN8A}, and \texttt{NCAN}. Notably, \texttt{CACNA1A} switches primary driver by syndrome---from \textbf{Slope of AlphaMissense} in \texttt{DEE} ($\mathrm{BF}_{M_2}=+4.94$) to \textbf{Slope of Constraint} in \texttt{GGE} ($\mathrm{BF}_{M_3}=+3.04$).
+  \item \textbf{Slope of pLoF ($\beta_{\mathrm{LoF}}$) and Multi-Axis Synergy (34.5\% of all hits):} Pure truncating slopes rescue \texttt{TESK2} ($\mathrm{BF}_{M_1}=+3.18$, $\hat{\beta}_{\mathrm{LoF}}=+1.07$) and gene-level \texttt{CSF2RB} ($\mathrm{BF}_{M_1}=+7.21$) in IBD, alongside GATOR1 regulators \texttt{DEPDC5} ($\mathrm{BF}_{M_1}=+13.82$) and \texttt{NPRL3} ($\mathrm{BF}_{M_1}=+3.97$) in focal epilepsy. Multi-axis synergy unites distinct classes along one shared predictor $\theta_i$: \texttt{SLC6A1} (\texttt{GGE}: Baseline Intercept $+5.12$ + AlphaMissense Slope $+5.01$), \texttt{STXBP1} (\texttt{DEE}: AlphaMissense $+3.54$ + pLoF $+0.61 \to M_5 = +4.67$), \texttt{TRIM4} (\texttt{UC}: AlphaMissense $+2.21$ + pLoF $+0.88 \to M_5 = +3.30$), \texttt{LGI1} (\texttt{NAFE}: pLoF $+1.81$ + AlphaMissense $+1.53 \to M_5 = +3.63$), and \texttt{SCN1A} (all four axes active).
+  \item \textbf{Somatic Control CHIP Separation:} Myeloid regulators (\texttt{DNMT3A}, \texttt{TET2}, \texttt{ASXL1}, \texttt{RUNX1}, \texttt{TAL1}) enter with strongly \emph{negative} pLoF slopes ($\hat{\beta}_{\mathrm{LoF}} = -0.65$ to $-1.17$), immediately distinguishing age-related clonal hematopoiesis in older biobank controls from germline IBD susceptibility.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/novel_portal_discoveries_4axis_drivers.pdf}
+  \caption{Four-axis meta-regression driver attribution for disease-relevant genes discovered at unified $\mathrm{AF} \le 10^{-3}$ ($\log_{10}\mathrm{BF}_{\mathrm{joint}} \ge 2$) that missed exome-wide gene-burden significance on \nolinkurl{ibdseq.broadinstitute.org} or \nolinkurl{epi25.broadinstitute.org}. \textbf{(A)} Official portal minimum gene-burden $-\log_{10}(p)$ vs.\ combined $\log_{10}(\mathrm{BF}_{\mathrm{joint}})$, colored by primary driver. \textbf{(B)} Exact four-track atomic decomposition comparing \textcolor{colInt}{Baseline Intercept ($\mathrm{BF}_\alpha$)}, \textcolor{colLof}{Slope of pLoF ($M_1$)}, \textcolor{colAm}{Slope of AlphaMissense ($M_2$)}, and \textcolor{colCon}{Slope of Constraint ($M_3$)}.}
+  \label{fig:novel}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Exact four-axis meta-regression driver attribution ($\mathrm{BF}_\alpha$, $M_1$: pLoF, $M_2$: AM, $M_3$: Constraint) for disease-relevant discoveries ($\mathrm{AF} \le 10^{-3}$, $\log_{10}\mathrm{BF}_{\mathrm{joint}} \ge 2$) missed by \texttt{ibdseq} or \texttt{epi25} gene-burden thresholds.}
+\label{tab:novel}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{llccccY}
+\toprule
+\textbf{Portal} & \textbf{Gene (Cohort)} & \textbf{Portal $p_{\min}$} & $\mathrm{BF}_{\mathrm{joint}}$ & \textbf{$(\mathrm{BF}_\alpha,\; M_1,\; M_2,\; M_3)$} & \textbf{Primary Driver(s)} & \textbf{Biological Role \& Meta-Regression Mechanism} \\
+\midrule
+\texttt{ibdseq} & \textbf{CSF2RB}* (\texttt{CD}) & $8.3\text{e-}4$ & \textbf{+7.43} & $(+0.92,\mathbf{+7.21},-0.25,-0.20)$ & \textcolor{colLof}{\textbf{pLoF Slope}} & GM-CSF/IL-5 receptor $\beta$-chain ($\hat{\beta}_{\mathrm{LoF}}=+0.68$); neutral missense diluted portal burden. \\
+\texttt{ibdseq} & \textbf{RBCK1} (\texttt{CD}) & $7.7\text{e-}4$ & \textbf{+2.63} & $(\mathbf{+2.87},-0.17,-0.08,-0.14)$ & \textcolor{colInt}{\textbf{Baseline Intercept}} & LUBAC (\texttt{HOIL-1}) subunit downstream of \texttt{NOD2--RIPK2} ($\hat{\alpha}=+0.26$; 53 cov-meta + 155 BB). \\
+\texttt{ibdseq} & \textbf{EPN2} (\texttt{UC}) & $1.7\text{e-}5$ & \textbf{+2.49} & $(\mathbf{+2.82},-0.08,-0.65,-0.31)$ & \textcolor{colInt}{\textbf{Baseline Intercept}} & Notch endocytic adaptor directing colonic goblet-cell mucus fate ($\hat{\alpha}=+0.33$; 33 meta + 150 BB). \\
+\texttt{ibdseq} & \textbf{IL10} (\texttt{IBD}) & $2.6\text{e-}5$ & \textbf{+2.43} & $(\mathbf{+2.59},+0.16,-0.18,-0.14)$ & \textcolor{colInt}{\textbf{Baseline Intercept}} & Master mucosal anti-inflammatory cytokine ($\hat{\alpha}=+0.66$; pooled across Broad \& UKBB strata). \\
+\texttt{ibdseq} & \textbf{TRIM4} (\texttt{UC}) & $0.051$ & \textbf{+2.33} & $(-0.63,\mathbf{+0.88},\mathbf{+2.21},-0.12)$ & \textcolor{colAm}{\textbf{AM}} + \textcolor{colLof}{\textbf{pLoF Slopes}} & RING E3 ligase for \texttt{RIG-I} \& inflammasome ($M_5=+3.30$; $\hat{\beta}_{\mathrm{AM}}=+0.71, \hat{\beta}_{\mathrm{LoF}}=+0.57$). \\
+\texttt{ibdseq} & \textbf{TESK2} (\texttt{UC}) & $0.129$ & \textbf{+2.11} & $(-0.73,\mathbf{+3.18},-0.84,-0.20)$ & \textcolor{colLof}{\textbf{pLoF Slope}} & Cofilin actin-barrier kinase ($\hat{\beta}_{\mathrm{LoF}}=+1.07$; 16 \texttt{pLoF} OR $=4.0$ vs.\ 155 null missense). \\
+\midrule
+\texttt{epi25} & \textbf{SLC6A1} (\texttt{GGE}) & $3.0\text{e-}6$ & \textbf{+9.15} & $(\mathbf{+5.12},\phantom{+}0.00,\mathbf{+5.01},+0.31)$ & \textcolor{colInt}{\textbf{Intercept}} + \textcolor{colAm}{\textbf{AM Slope}} & Presynaptic \texttt{GAT-1} GABA transporter (0 PTVs; $\hat{\alpha}=+1.03, \hat{\beta}_{\mathrm{AM}}=+0.72$; \texttt{EPI} $+3.43$). \\
+\texttt{epi25} & \textbf{SLC2A1} (\texttt{GGE}) & $5.6\text{e-}5$ & \textbf{+8.88} & $(+1.02,-0.01,\mathbf{+8.00},\mathbf{+2.77})$ & \textcolor{colAm}{\textbf{AM}} + \textcolor{colCon}{\textbf{Con Slopes}} & Ketogenic-diet-treatable BBB \texttt{GLUT1} transporter ($M_6=+8.67$; $\hat{\beta}_{\mathrm{AM}}=+1.23, \hat{\beta}_{\mathrm{con}}=+0.62$). \\
+\texttt{epi25} & \textbf{CACNA1A} (\texttt{DEE}) & $0.013$ & \textbf{+4.51} & $(+0.08,+0.04,\mathbf{+4.94},+0.64)$ & \textcolor{colAm}{\textbf{AM Slope}} & Presynaptic $\mathrm{Ca_v2.1}$ Ca$^{2+}$ channel ($\hat{\beta}_{\mathrm{AM}}=+0.54$; separates pore hits across 313 sites). \\
+\texttt{epi25} & \textbf{STXBP1} (\texttt{DEE}) & $2.2\text{e-}5$ & \textbf{+4.17} & $(+0.46,\mathbf{+0.61},\mathbf{+3.54},+0.41)$ & \textcolor{colAm}{\textbf{AM}} + \textcolor{colLof}{\textbf{pLoF Slopes}} & Core SNARE fusion chaperone ($M_5=+4.67$; unites split PTV \& missense masks; \texttt{EPI} $+3.31$). \\
+\texttt{epi25} & \textbf{GRIK5} (\texttt{GGE}) & $1.1\text{e-}3$ & \textbf{+3.74} & $(\mathbf{+3.44},+0.73,+0.27,-0.09)$ & \textcolor{colInt}{\textbf{Baseline Intercept}} & High-affinity \texttt{GluK5} kainate glutamate receptor ($\hat{\alpha}=+0.49$; pools 9 \texttt{pLoF} + 192 missense). \\
+\texttt{epi25} & \textbf{KCNQ2} (\texttt{DEE}) & $0.034$ & \textbf{+3.71} & $(+0.00,-0.01,\mathbf{+3.99},\mathbf{+1.66})$ & \textcolor{colAm}{\textbf{AM}} + \textcolor{colCon}{\textbf{Con Slopes}} & $\mathrm{K_v7.2}$ M-current K$^+$ channel ($M_6=+4.20$; $\hat{\beta}_{\mathrm{AM}}=+0.59, \hat{\beta}_{\mathrm{con}}=+0.42$). \\
+\texttt{epi25} & \textbf{TBL1XR1} (\texttt{DEE}) & $7.4\text{e-}5$ & \textbf{+3.34} & $(-0.09,\phantom{+}0.00,\mathbf{+3.82},+0.41)$ & \textcolor{colAm}{\textbf{AM Slope}} & NCoR/SMRT chromatin corepressor linked to West/Rett-like DEE (0 PTVs; $\hat{\beta}_{\mathrm{AM}}=+0.92$). \\
+\texttt{epi25} & \textbf{KCNA2} (\texttt{EPI}) & $3.1\text{e-}4$ & \textbf{+3.15} & $(+0.92,-0.09,\mathbf{+2.66},\mathbf{+1.27})$ & \textcolor{colAm}{\textbf{AM}} + \textcolor{colCon}{\textbf{Con Slopes}} & $\mathrm{K_v1.2}$ Shaker-type delayed-rectifier K$^+$ channel ($M_6=+2.99$; $\hat{\beta}_{\mathrm{con}}=+0.49$). \\
+\texttt{epi25} & \textbf{GABRA1} (\texttt{EPI}) & $5.2\text{e-}4$ & \textbf{+3.14} & $(\mathbf{+1.46},+0.01,\mathbf{+2.33},+0.84)$ & \textcolor{colAm}{\textbf{AM}} + \textcolor{colInt}{\textbf{Intercept}} & Inhibitory $\mathrm{GABA_A}$ $\alpha_1$ receptor subunit (also \texttt{GGE} $+3.10$, \texttt{DEE} $+2.21$). \\
+\texttt{epi25} & \textbf{LGI1} (\texttt{NAFE}) & $1.4\text{e-}5$ & \textbf{+2.90} & $(+0.19,\mathbf{+1.81},\mathbf{+1.53},+0.24)$ & \textcolor{colLof}{\textbf{pLoF}} + \textcolor{colAm}{\textbf{AM Slopes}} & Secreted lateral-temporal focal epilepsy Kv1/AMPA ligand ($M_5=+3.63$; $\hat{\beta}_{\mathrm{LoF}}=+1.05$). \\
+\texttt{epi25} & \textbf{CACNA1A} (\texttt{GGE}) & $7.8\text{e-}3$ & \textbf{+2.54} & $(-0.65,+0.38,+0.70,\mathbf{+3.04})$ & \textcolor{colCon}{\textbf{Constraint Slope}} & Syndrome-specific shift: driven by evolutionary constraint ($\hat{\beta}_{\mathrm{con}}=+0.64$) in \texttt{GGE} vs.\ AM in \texttt{DEE}. \\
+\texttt{epi25} & \textbf{SCN8A} (\texttt{EPI}) & $2.6\text{e-}4$ & \textbf{+2.50} & $(-0.20,-0.11,\mathbf{+2.27},\mathbf{+2.22})$ & \textcolor{colAm}{\textbf{AM}} + \textcolor{colCon}{\textbf{Con Slopes}} & Axon initial segment $\mathrm{Na_v1.6}$ Na$^+$ channel ($M_6=+3.29$; $\hat{\beta}_{\mathrm{con}}=+0.36, \hat{\beta}_{\mathrm{AM}}=+0.27$). \\
+\texttt{epi25} & \textbf{NCAN} (\texttt{DEE}) & $0.012$ & \textbf{+2.36} & $(-0.40,-0.01,\mathbf{+2.98},-0.09)$ & \textcolor{colAm}{\textbf{AM Slope}} & Brain perineuronal-net proteoglycan stabilizing fast-spiking interneurons ($\hat{\beta}_{\mathrm{AM}}=+0.61$). \\
+\texttt{epi25} & \textbf{NPY5R} (\texttt{DEE}) & $0.244$ & \textbf{+2.06} & $(\mathbf{+1.33},\mathbf{+1.57},-0.22,-0.14)$ & \textcolor{colLof}{\textbf{pLoF}} + \textcolor{colInt}{\textbf{Intercept}} & Neuropeptide Y5 inhibitory GPCR seizure brake ($\hat{\alpha}=+0.67, \hat{\beta}_{\mathrm{LoF}}=+0.94$). \\
+\bottomrule
+\multicolumn{7}{l}{\scriptsize *\texttt{CSF2RB} had a single-variant frameshift hit on \texttt{ibdseq} ($p=9.8\text{e-}15$) while its exome-wide gene-burden test failed ($p=8.3\text{e-}4$).}
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+\subsection{Stratified Pathway Enrichment Convergence Across \texorpdfstring{$\log_{10}(\mathrm{BF}_{\mathrm{joint}}) \ge 2, 3, 4$}{log10(BF_joint) >= 2, 3, 4}}
+
+Testing over-representation strictly against the exact LD-pruned gene universe evaluated in each cohort ($\mathrm{AF} \le 10^{-3}$) across GO, Reactome, KEGG, and WikiPathways demonstrates sharp monotonic fold-enrichment tightening as the Bayes factor threshold increases from $10^2$ to $10^3$ and $10^4$ (Table~\ref{tab:pathways}, Figure~\ref{fig:pathways}):
+
+\begin{table}[H]
+\centering
+\caption{Gene discovery counts and top mechanistic pathway progressions across $\log_{10}(\mathrm{BF}_{\mathrm{joint}}) \ge 2, 3, 4$ at unified $\mathrm{AF} \le 10^{-3}$.}
+\label{tab:pathways}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{lcY}
+\toprule
+\textbf{Cohort ($\mathrm{AF} \le 10^{-3}$)} & \textbf{Genes ($\ge 2 / 3 / 4$)} & \textbf{Top Stratified Pathway Fold-Enrichment Progression ($\mathrm{BF}_{\mathrm{joint}} \ge 2 \to \ge 3 \to \ge 4$)} \\
+\midrule
+\texttt{IBD} & $21 / 13 / 6$ & MSP Epithelial Signaling ($40.5\times$, $q=0.002$), \texttt{NOD2/CARD9/IL10} ($20.0\times$, $q=0.013$), \texttt{IL-10} ($135\times$, $q=0.025$) $\to$ Myeloid Differentiation ($75.6\times$, $q=0.041$ at $\ge 3$) $\to$ Defense Response ($61.0\times$ at $\ge 4$). \\
+\texttt{CD} & $17 / 7 / 6$ & \texttt{IL-5/CSF2RB} Signaling ($58.5\times$ at $\ge 2 \to 142.1\times$, $q=0.065$ at $\ge 3$) $\to$ Regulation of Defense Response ($60.6\times$ at $\ge 4$). \\
+\texttt{UC} & $12 / 2 / 1$ & Positive Regulation of Cytoskeleton Organization ($39.6\times$ at $\ge 2$) $\to$ Epithelial Cell Projection Assembly ($68.3\times$ at $\ge 3$). \\
+\texttt{EPI} & $19 / 10 / 4$ & Dravet Syndrome ($144.8\times$, $q=1.1\times 10^{-5} \to \mathbf{206.3\times}$, $q=0.00026$ at $\ge 3$); GABA Synthesis/Release/Reuptake ($191.0\times$, $q=0.042$ at $\ge 3$) \& GABA Receptor ($127.3\times$, $q=0.042$). \\
+\texttt{DEE} & $18 / 7 / 4$ & Synaptic Vesicle Pathway ($60.2\times \to 154.9\times \to \mathbf{271.1\times}$, $q=6.3\times 10^{-5}$ at $\ge 4$); Dravet ($332.6\times$, $q=0.0052$); Rett/Neurodevelopmental ($97.2\times \to 187.5\times \to 218.8\times$, $q=0.0081$). \\
+\texttt{GGE} & $20 / 7 / 4$ & Calcium Channel Complex ($48.3\times$, $q=0.014$) \& KEGG GABAergic Synapse ($37.0\times$, $q=0.022$) $\to$ GABA Receptor Signaling ($\mathbf{177.3\times}$, $q=0.042$ at $\ge 3$) $\to$ Vascular / BBB Transport ($106.1\times$ at $\ge 4$). \\
+\texttt{NAFE} & $9 / 4 / 1$ & Negative Regulation of TORC1 Signaling ($163.2\times$ at $\ge 2 \to \mathbf{367.2\times}$, $p=1.1\times 10^{-5}$, $q=0.056$ at $\ge 3$); Partial Epilepsy ($165\times$, $q=4.8\times 10^{-5}$: \texttt{DEPDC5}, \texttt{NPRL3}, \texttt{SCN1A}, \texttt{LGI1}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/pathway_enrichment_2_3_4_af001.png}
+  \caption{Exact-universe pathway enrichment across $\log_{10}(\mathrm{BF}_{\mathrm{joint}}) \ge 2, \ge 3, \ge 4$ at unified $\mathrm{AF} \le 10^{-3}$ for \textbf{(A)} IBD, Crohn's disease, and ulcerative colitis and \textbf{(B)} epilepsy syndromes (\texttt{EPI}, \texttt{DEE}, \texttt{GGE}, \texttt{NAFE}). Numbers inside circles denote overlapping genes ($k \ge 2$); labels below circles report fold enrichment ($*\,\mathrm{FDR} < 0.05$, $\dagger\,\mathrm{FDR} < 0.10$).}
+  \label{fig:pathways}
+\end{figure}
+
+\end{document}

@@ -1,0 +1,78 @@
+{
+  "total_duration_sec": 423.29,
+  "total_label": "7:03",
+  "chapters": [
+    {
+      "id": 1,
+      "title": "Giant-Gene Paradox",
+      "subtitle": "Singleton Firth drift & within-gene LD inflation",
+      "start_sec": 0.0,
+      "end_sec": 43.17,
+      "start_label": "0:00",
+      "end_label": "0:43"
+    },
+    {
+      "id": 2,
+      "title": "Germline QC & LD Pruning",
+      "subtitle": "Unified AF \u2264 0.001, IGLL5 filter & greedy |r| \u2264 0.05",
+      "start_sec": 43.17,
+      "end_sec": 85.79,
+      "start_label": "0:43",
+      "end_label": "1:26"
+    },
+    {
+      "id": 3,
+      "title": "Two-Equation Likelihood",
+      "subtitle": "4-axis linear predictor + Gaussian & Beta-Binomial",
+      "start_sec": 85.79,
+      "end_sec": 137.21,
+      "start_label": "1:26",
+      "end_label": "2:17"
+    },
+    {
+      "id": 4,
+      "title": "Laplace BMA & 4-Axis Drivers",
+      "subtitle": "Combined BF_joint & atomic driver decomposition",
+      "start_sec": 137.21,
+      "end_sec": 173.96,
+      "start_label": "2:17",
+      "end_label": "2:54"
+    },
+    {
+      "id": 5,
+      "title": "Exome-Wide Calibration Morph",
+      "subtitle": "All giant genes drop to null across all 7 cohorts",
+      "start_sec": 173.96,
+      "end_sec": 214.71,
+      "start_label": "2:54",
+      "end_label": "3:35"
+    },
+    {
+      "id": 6,
+      "title": "IBD 4-Axis Discoveries",
+      "subtitle": "pLoF/AM slopes vs. Baseline Intercept rescues",
+      "start_sec": 214.71,
+      "end_sec": 282.67,
+      "start_label": "3:35",
+      "end_label": "4:43"
+    },
+    {
+      "id": 7,
+      "title": "Epilepsy 4-Axis Discoveries",
+      "subtitle": "AM & Constraint slopes, syndrome shift & synergy",
+      "start_sec": 282.67,
+      "end_sec": 364.87,
+      "start_label": "4:43",
+      "end_label": "6:05"
+    },
+    {
+      "id": 8,
+      "title": "Pathway Convergence",
+      "subtitle": "Monotonic fold-enrichment across BF \u2265 2, 3, 4",
+      "start_sec": 364.87,
+      "end_sec": 423.29,
+      "start_label": "6:05",
+      "end_label": "7:03"
+    }
+  ]
+}
