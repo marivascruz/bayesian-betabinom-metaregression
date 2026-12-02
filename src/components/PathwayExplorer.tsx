@@ -80,7 +80,7 @@ export const PathwayExplorer: React.FC<PathwayExplorerProps> = ({ pathways }) =>
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    BF ≥ {t} ({cnt})
+                    log₁₀BF ≥ {t} ({cnt})
                   </button>
                 );
               })}
@@ -216,7 +216,7 @@ export const PathwayExplorer: React.FC<PathwayExplorerProps> = ({ pathways }) =>
             ) : (
               <div className="py-8 text-center text-sm text-slate-400">
                 No {libKind === 'mech' ? 'mechanistic' : 'clinical/HPO'} terms with overlap k ≥ 2 at{' '}
-                <span className="font-mono">log₁₀(BF_joint) ≥ {thresh}</span> in {slice}. Try lowering to BF ≥ 2
+                <span className="font-mono">log₁₀(BF_joint) ≥ {thresh}</span> in {slice}. Try lowering to log₁₀BF ≥ 2
                 or ≥ 3.
               </div>
             )}

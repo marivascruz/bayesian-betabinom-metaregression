@@ -205,7 +205,7 @@ export default function App() {
               </div>
               <div className="mt-2 font-mono text-3xl font-extrabold text-emerald-400">0 / 71</div>
               <p className="mt-1 text-xs text-slate-400">
-                Giant genes (n_g ≥ 1,500) surviving BF_joint ≥ 2 across all 7 cohorts; TTN collapses from 45 → −1.23.
+                Giant genes (n_g ≥ 1,500) surviving log₁₀BF_joint ≥ 2 across all 7 cohorts; TTN collapses from 45 → −1.23.
               </p>
             </div>
 
@@ -244,7 +244,7 @@ export default function App() {
               </div>
               <div className="mt-2 font-mono text-3xl font-extrabold text-purple-300">367×</div>
               <p className="mt-1 text-xs text-slate-400">
-                Negative mTORC1 regulation in NAFE (BF ≥ 3), 271× Synaptic Vesicle (DEE, BF ≥ 4), 177× GABA (GGE).
+                Negative mTORC1 regulation in NAFE (log₁₀BF ≥ 3), 271× Synaptic Vesicle (DEE, log₁₀BF ≥ 4), 177× GABA (GGE).
               </p>
             </div>
           </div>

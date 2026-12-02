@@ -132,7 +132,7 @@ export const MethodologyPdfSection: React.FC<MethodologyPdfSectionProps> = ({ ca
                       <th className="px-3 py-2.5 text-right">Eq. 1 Meta</th>
                       <th className="px-3 py-2.5 text-right">λ_meta</th>
                       <th className="px-3 py-2.5 text-right">φ_c</th>
-                      <th className="px-3 py-2.5 text-right">TTN Orig → BF</th>
+                      <th className="px-3 py-2.5 text-right">TTN Orig → log₁₀BF</th>
                       <th className="px-3 py-2.5 text-right">Giants</th>
                     </tr>
                   </thead>
@@ -190,8 +190,8 @@ export const MethodologyPdfSection: React.FC<MethodologyPdfSectionProps> = ({ ca
                     <tr className="border-b border-slate-800 text-slate-400">
                       <th className="py-1">Cohort</th>
                       <th className="py-1 text-right">n_meta</th>
-                      <th className="py-1 text-right">BF_α</th>
-                      <th className="py-1 text-right">BF_β</th>
+                      <th className="py-1 text-right">log₁₀BF_α</th>
+                      <th className="py-1 text-right">log₁₀BF_β</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">

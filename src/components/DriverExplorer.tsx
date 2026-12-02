@@ -351,7 +351,7 @@ export const DriverExplorer: React.FC<DriverExplorerProps> = ({ discoveries }) =
                       onClick={() => toggleSort('bf_joint')}
                       className="inline-flex items-center gap-1 hover:text-white"
                     >
-                      BF_joint <ArrowUpDown className="h-3 w-3" />
+                      log₁₀BF_joint <ArrowUpDown className="h-3 w-3" />
                     </button>
                   </th>
                   <th className="px-3 py-3 font-semibold">Primary Driver &amp; Profile</th>
