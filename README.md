@@ -1,9 +1,10 @@
 # Covariate-Informed Two-Equation Bayesian Beta-Binomial Meta-Regression
 
-Interactive 3Blue1Brown-style visualization studio, four-axis rare coding variant driver explorer, 1080p narrated explainer video, and LaTeX technical report for rare coding variant discovery across **Inflammatory Bowel Disease (`IBD`, `CD`, `UC`)** and **Epilepsy (`EPI`, `DEE`, `GGE`, `NAFE`)** at unified **`AF <= 0.001`**.
+Interactive 3Blue1Brown-style visualization studio, four-axis rare coding variant driver explorer, 1080p narrated explainer video, and two-column research article manuscript for rare coding variant discovery across **Inflammatory Bowel Disease (`IBD`, `CD`, `UC`)** and **Epilepsy (`EPI`, `DEE`, `GGE`, `NAFE`)** at unified **`AF <= 0.001`**.
 
 - **Live Website (GitHub Pages):** https://marivascruz.github.io/bayesian-betabinom-metaregression/
-- **LaTeX Technical Report PDF (7 pages):** [`latex/bayesian_betabinom_technical_report.pdf`](latex/bayesian_betabinom_technical_report.pdf) ([LaTeX Source](latex/bayesian_betabinom_technical_report.tex))
+- **Research Article Manuscript PDF (11 pages, 5 figures):** [`manuscript/bayesian_betabinom_metaregression_manuscript.pdf`](manuscript/bayesian_betabinom_metaregression_manuscript.pdf) ([LaTeX Source](manuscript/bayesian_betabinom_metaregression_manuscript.tex))
+- **Open-Source Python Package & CLI (`bbmr`):** https://github.com/marivascruz/betabinom-metaregression
 - **1080p 3Blue1Brown Narrated Video:** [`public/video/bayesian_betabinom_3b1b_explainer.mp4`](public/video/bayesian_betabinom_3b1b_explainer.mp4)
 - **Full 4-Axis Discovery Table (116 hits, TSV):** [`public/data/discoveries_4axis_af001.tsv`](public/data/discoveries_4axis_af001.tsv)
 

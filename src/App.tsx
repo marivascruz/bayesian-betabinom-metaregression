@@ -108,7 +108,7 @@ export default function App() {
               Pathways
             </a>
             <a href="#methodology" className="transition hover:text-purple-300">
-              LaTeX PDF
+              Manuscript
             </a>
             <a
               href={REPO_URL}
@@ -175,13 +175,19 @@ export default function App() {
                 Watch 1080p 3B1B Video
               </button>
               <a
-                href="./docs/bayesian_betabinom_technical_report.pdf"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/90 px-5 py-3 text-sm font-bold text-slate-100 transition hover:border-purple-400/60 hover:text-white"
+                href="#methodology"
+                className="inline-flex items-center gap-2 rounded-xl border border-purple-400/50 bg-purple-500/15 px-5 py-3 text-sm font-bold text-purple-100 transition hover:border-purple-300/70 hover:bg-purple-500/25 hover:text-white"
               >
                 <FileText className="h-4 w-4 text-purple-300" />
-                LaTeX Technical Report PDF
+                Read Research Manuscript (11 pp.)
+              </a>
+              <a
+                href="./docs/bayesian_betabinom_metaregression_manuscript.pdf"
+                download="bayesian_betabinom_metaregression_manuscript.pdf"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-xs font-bold text-slate-200 transition hover:border-sky-400/60 hover:text-white"
+              >
+                <Download className="h-4 w-4 text-sky-400" />
+                Download PDF
               </a>
               <a
                 href="./data/discoveries_4axis_af001.tsv"
@@ -281,15 +287,23 @@ export default function App() {
           </div>
           <div className="flex items-center gap-5">
             <a
-              href="./docs/bayesian_betabinom_technical_report.pdf"
+              href="./docs/bayesian_betabinom_metaregression_manuscript.pdf"
               target="_blank"
               rel="noreferrer"
               className="hover:text-sky-300"
             >
-              LaTeX PDF
+              Manuscript PDF (11 pp.)
             </a>
             <a href="./data/discoveries_4axis_af001.tsv" download className="hover:text-amber-300">
               4-Axis TSV
+            </a>
+            <a
+              href="https://github.com/marivascruz/betabinom-metaregression"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-emerald-300"
+            >
+              bbmr Package
             </a>
             <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-white">
               GitHub Repository

@@ -1,11 +1,25 @@
 import React from 'react';
-import { FileText, Download, ExternalLink, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import {
+  FileText,
+  Download,
+  ExternalLink,
+  ShieldAlert,
+  CheckCircle2,
+  BookOpen,
+  Code2,
+} from 'lucide-react';
 import { CalibrationData } from '../types';
 import { MathTex } from './MathTex';
 
 interface MethodologyPdfSectionProps {
   calibration: CalibrationData | null;
 }
+
+const MANUSCRIPT_PDF = './docs/bayesian_betabinom_metaregression_manuscript.pdf';
+const MANUSCRIPT_TEX_URL =
+  'https://github.com/marivascruz/bayesian-betabinom-metaregression/blob/main/manuscript/bayesian_betabinom_metaregression_manuscript.tex';
+const BBMR_REPO_URL = 'https://github.com/marivascruz/betabinom-metaregression';
+const LEGACY_REPORT_PDF = './docs/bayesian_betabinom_technical_report.pdf';
 
 export const MethodologyPdfSection: React.FC<MethodologyPdfSectionProps> = ({ calibration }) => {
   return (
@@ -14,28 +28,30 @@ export const MethodologyPdfSection: React.FC<MethodologyPdfSectionProps> = ({ ca
         <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-purple-400/30 bg-purple-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-purple-300">
-              <FileText className="h-3.5 w-3.5" />
-              Mathematical Formulation &amp; LaTeX Technical Report
+              <BookOpen className="h-3.5 w-3.5" />
+              Research Article Manuscript (11 Pages, 5 Figures)
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Two-Equation Model, Laplace Marginal Likelihoods &amp; Full PDF Writeup
+              Research Article Manuscript, Exact Mathematics &amp; Calibration
             </h2>
             <p className="mt-1.5 max-w-3xl text-sm text-slate-400">
-              Every derivation, empirical calibration parameter, four-axis driver table, and pathway
-              figure is compiled in our self-contained 7-page LaTeX technical report below.
+              Full two-column research article manuscript presenting the Two-Equation Bayesian
+              Beta-Binomial Meta-Regression (<code className="text-slate-300">BBMR</code>)
+              framework, exome-wide giant-gene elimination, IBD vs. epilepsy four-axis driver
+              architecture, five publication figures, and four tables.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <a
-              href="./docs/bayesian_betabinom_technical_report.pdf"
-              download="bayesian_betabinom_technical_report.pdf"
+              href={MANUSCRIPT_PDF}
+              download="bayesian_betabinom_metaregression_manuscript.pdf"
               className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-sky-400"
             >
               <Download className="h-4 w-4" />
-              Download LaTeX PDF (7 pages)
+              Download Manuscript PDF (11 pp.)
             </a>
             <a
-              href="./docs/bayesian_betabinom_technical_report.pdf"
+              href={MANUSCRIPT_PDF}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-200 transition hover:border-slate-500 hover:text-white"
@@ -45,6 +61,118 @@ export const MethodologyPdfSection: React.FC<MethodologyPdfSectionProps> = ({ ca
             </a>
           </div>
         </div>
+
+        {/* Research Article Manuscript Title & Abstract Card */}
+        <article className="mb-8 space-y-4 rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-[#0b1324] to-slate-950 p-6 shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 pb-4">
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-sky-400">
+                Article &nbsp;|&nbsp; Statistical Genetics &amp; Rare-Variant Exome Genomics
+              </div>
+              <h3 className="text-lg font-extrabold leading-snug tracking-tight text-white sm:text-xl">
+                Covariate-Informed Bayesian Beta-Binomial Meta-Regression Eliminates Giant-Gene
+                Drift and Uncovers Missed Rare-Variant Disease Genes
+              </h3>
+              <p className="text-xs text-slate-400">
+                <strong className="text-slate-200">Manuel A. Rivas</strong> · Department of
+                Biomedical Data Science, Stanford University, Stanford, CA
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+              <a
+                href={MANUSCRIPT_TEX_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-purple-400/30 bg-purple-500/10 px-3 py-1.5 text-purple-200 transition hover:bg-purple-500/20"
+              >
+                <FileText className="h-3.5 w-3.5" /> LaTeX Source (.tex)
+              </a>
+              <a
+                href={BBMR_REPO_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 text-emerald-200 transition hover:bg-emerald-500/20"
+              >
+                <Code2 className="h-3.5 w-3.5" /> bbmr Package &amp; Claude Skills
+              </a>
+            </div>
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-slate-800/90 bg-slate-900/75 p-4 sm:p-5">
+            <div className="text-xs font-bold uppercase tracking-wider text-sky-300">Abstract</div>
+            <p className="text-xs leading-relaxed text-slate-200 sm:text-[13px]">
+              Large-scale case–control exome sequencing consortia frequently compare affected
+              individuals against heavily outnumbered controls (
+              <span className="font-mono text-white">N_case ≪ N_ctrl</span>). Under such sampling
+              imbalance, conventional inverse-variance and Firth-penalized rare-variant
+              meta-regressions suffer severe false-positive inflation in long coding genes (
+              <span className="font-mono text-white">n_g ≥ 1,500</span> variants, such as{' '}
+              <em>TTN</em> and <em>MUC16</em>) owing to{' '}
+              <span className="font-mono text-slate-100">O(√n_g)</span> singleton pseudocount drift
+              and unmodeled within-gene linkage disequilibrium (LD), whereas discrete gene-burden
+              tests discard continuous variant pathogenicity gradients and dilute signals across
+              heterogeneous masks. Here we introduce a{' '}
+              <strong className="text-white">
+                Two-Equation Covariate-Informed Bayesian Beta-Binomial Meta-Regression (BBMR)
+              </strong>{' '}
+              applied at a unified rare allele frequency cutoff (
+              <code className="text-sky-300">AF ≤ 10⁻³</code>) across 19.5 million ephemerally
+              LD-pruned (<code className="text-sky-300">|r| ≤ 0.05</code>) protein-altering
+              germline coding variants in seven landmark inflammatory bowel disease (
+              <code className="text-slate-200">IBD</code>, <code className="text-slate-200">CD</code>
+              , <code className="text-slate-200">UC</code>) and epilepsy (
+              <code className="text-slate-200">EPI</code>, <code className="text-slate-200">DEE</code>
+              , <code className="text-slate-200">GGE</code>,{' '}
+              <code className="text-slate-200">NAFE</code>) exome cohorts, with explicit audit and
+              exclusion of the B-cell somatic hypermutation and paralog locus <em>IGLL5</em>. Across
+              all seven cohorts,{' '}
+              <strong className="text-emerald-300">0 of 71 giant coding genes survive</strong> at{' '}
+              <code className="text-emerald-300">log₁₀ BF_joint ≥ 2.0</code> (<em>TTN</em> collapses
+              from <span className="font-mono">−log₁₀p = 9.6–45.0</span> to{' '}
+              <span className="font-mono">[−1.23, +0.54]</span>), while{' '}
+              <strong className="text-white">116 gene–cohort discoveries</strong> (82 clean positive
+              germline hits; <strong className="text-sky-300">59 missed by official ibdseq or epi25 gene-burden thresholds</strong>) expose a fundamental architectural contrast:
+              clean IBD risk is <strong className="text-sky-300">66.7% intercept-led</strong>—rescuing{' '}
+              <em>RBCK1</em> (LUBAC), <em>EPN2</em> (Notch goblet-cell fate), <em>IL10</em>,{' '}
+              <em>CSF2RB</em>, <em>TRIM4</em>, and <em>TESK2</em> while cleanly separating
+              negative-slope somatic clonal hematopoiesis (<em>DNMT3A</em>, <em>TET2</em>,{' '}
+              <em>ASXL1</em>, <em>RUNX1</em>, <em>TAL1</em>)—whereas clean epilepsy risk is{' '}
+              <strong className="text-amber-300">69.4% functional-slope-led</strong> (42.9%
+              AlphaMissense), rescuing essential neuronal channels and transporters lacking adult
+              truncations (<em>SLC6A1</em>, <em>SLC2A1</em>, <em>CACNA1A</em>, <em>STXBP1</em>,{' '}
+              <em>GRIK5</em>, <em>KCNQ2</em>, <em>TBL1XR1</em>, <em>KCNA2</em>, <em>GABRA1</em>,{' '}
+              <em>LGI1</em>, <em>SCN8A</em>, <em>NCAN</em>, and <em>NPY5R</em>), including a
+              syndrome-specific driver switch in <em>CACNA1A</em> from AlphaMissense in{' '}
+              <code className="text-slate-200">DEE</code> to constraint in{' '}
+              <code className="text-slate-200">GGE</code>. Exact-universe pathway enrichments
+              sharpen monotonically across <code className="text-purple-300">log₁₀ BF_joint ≥ 2, 3, 4</code>,
+              peaking at <strong className="text-purple-300">367.2×</strong> for negative mTORC1
+              regulation in <code className="text-slate-200">NAFE</code>,{' '}
+              <strong className="text-purple-300">271.1×</strong> for synaptic vesicle cycling in{' '}
+              <code className="text-slate-200">DEE</code>, and{' '}
+              <strong className="text-purple-300">177.3×</strong> for GABA receptor signaling in{' '}
+              <code className="text-slate-200">GGE</code>.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-400">
+            <span className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-slate-300">
+              11 Pages
+            </span>
+            <span className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-slate-300">
+              5 Figures
+            </span>
+            <span className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-slate-300">
+              4 Publication Tables
+            </span>
+            <span className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-slate-300">
+              25 References
+            </span>
+            <span className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-slate-300">
+              AI-Agent / Neon Workflow Disclosure
+            </span>
+          </div>
+        </article>
 
         {/* Mathematical Formulation Cards (KaTeX) */}
         <div className="mb-8 grid gap-5 lg:grid-cols-2">
@@ -213,15 +341,15 @@ export const MethodologyPdfSection: React.FC<MethodologyPdfSectionProps> = ({ ca
           </div>
         )}
 
-        {/* Embedded LaTeX PDF Preview */}
+        {/* Embedded Research Article Manuscript PDF Preview */}
         <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/70 px-4 py-3 text-xs">
             <span className="font-bold text-white">
-              Embedded LaTeX Technical Report PDF (bayesian_betabinom_technical_report.pdf)
+              Embedded Research Article Manuscript PDF (bayesian_betabinom_metaregression_manuscript.pdf · 11 pages)
             </span>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <a
-                href="https://github.com/marivascruz/bayesian-betabinom-metaregression/blob/main/latex/bayesian_betabinom_technical_report.tex"
+                href={MANUSCRIPT_TEX_URL}
                 target="_blank"
                 rel="noreferrer"
                 className="font-semibold text-purple-300 hover:underline"
@@ -229,7 +357,15 @@ export const MethodologyPdfSection: React.FC<MethodologyPdfSectionProps> = ({ ca
                 View LaTeX Source (.tex)
               </a>
               <a
-                href="./docs/bayesian_betabinom_technical_report.pdf"
+                href={LEGACY_REPORT_PDF}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-slate-400 hover:text-slate-200 hover:underline"
+              >
+                Archived Technical Report (7 pp.)
+              </a>
+              <a
+                href={MANUSCRIPT_PDF}
                 target="_blank"
                 rel="noreferrer"
                 className="font-semibold text-sky-300 hover:underline"
@@ -239,9 +375,9 @@ export const MethodologyPdfSection: React.FC<MethodologyPdfSectionProps> = ({ ca
             </div>
           </div>
           <object
-            data="./docs/bayesian_betabinom_technical_report.pdf#view=FitH"
+            data={`${MANUSCRIPT_PDF}#view=FitH`}
             type="application/pdf"
-            className="h-[760px] w-full bg-slate-900"
+            className="h-[820px] w-full bg-slate-900"
           >
             <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
               <FileText className="h-12 w-12 text-sky-400" />
@@ -250,12 +386,12 @@ export const MethodologyPdfSection: React.FC<MethodologyPdfSectionProps> = ({ ca
                   Inline PDF Preview Unavailable in This Browser
                 </div>
                 <p className="mt-1 max-w-md text-xs text-slate-400">
-                  Open or download the compiled 7-page LaTeX technical report directly below.
+                  Open or download the compiled 11-page two-column research manuscript directly below.
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-3">
                 <a
-                  href="./docs/bayesian_betabinom_technical_report.pdf"
+                  href={MANUSCRIPT_PDF}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400"
@@ -264,12 +400,12 @@ export const MethodologyPdfSection: React.FC<MethodologyPdfSectionProps> = ({ ca
                   Open Fullscreen PDF
                 </a>
                 <a
-                  href="./docs/bayesian_betabinom_technical_report.pdf"
-                  download="bayesian_betabinom_technical_report.pdf"
+                  href={MANUSCRIPT_PDF}
+                  download="bayesian_betabinom_metaregression_manuscript.pdf"
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 hover:text-white"
                 >
                   <Download className="h-4 w-4" />
-                  Download PDF (2.1 MB)
+                  Download Manuscript PDF (2.3 MB)
                 </a>
               </div>
             </div>
